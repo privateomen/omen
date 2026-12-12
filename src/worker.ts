@@ -997,16 +997,21 @@ async function payTo(env: Env): Promise<string | null> {
 }
 
 /**
- * The paid endpoint, for x402 clients and Priors' directory: without a payment
- * it always answers 402 with the terms; with one it is a paid ask.
+ * The paid endpoint, for x402 clients and directories (Priors, Autonomo):
+ * without a payment and without a symbol it answers 402 with the terms; a
+ * symbol is checked by paidReady first; with a payment it is a paid ask.
  * POST {"symbol": "NVDA"}, or GET ?symbol=NVDA.
  */
 async function paidEndpoint(req: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
   const symbol = req.method === 'GET' ? url.searchParams.get('symbol') : ((await req.clone().json().catch(() => ({}))) as { symbol?: string }).symbol;
   const payment = readPayment(req);
+  // No symbol and no payment is a directory probe (Autonomo, most x402
+  // crawlers): it gets the 402 terms. A real ask names a symbol, and that
+  // still meets paidReady first.
+  const probe = !payment && !String(symbol ?? '').trim();
   // Refused here, before any payment is signed, is free for everyone: a call
   // that could not be delivered after signing counts against the listing (Octio).
-  const notReady = await paidReady(req, env, symbol);
+  const notReady = probe ? null : await paidReady(req, env, symbol);
   if (notReady) return notReady;
   if (payment) return paidAsk(req, env, ctx, symbol, payment, { stream: false });
   const to = await payTo(env);
