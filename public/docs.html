@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="alternate" type="application/rss+xml" title="Omen changelog" href="https://omenagent.com/changelog.xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs · Omen</title>
+<meta name="description" content="How Omen works: the call and how it is checked, what Omen reads, the watchlist, the private chat, $OMEN, the vote, and the public API.">
+<meta property="og:title" content="Omen docs">
+<meta property="og:description" content="The call, what Omen reads, the private chat, $OMEN, the vote and the public API.">
+<meta property="og:image" content="https://omenagent.com/img/og.png">
+<meta property="og:url" content="https://docs.omenagent.com">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@PrivateOmen">
+<meta name="theme-color" content="#f8f3ea">
+<link rel="icon" href="https://omenagent.com/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://omenagent.com/site.css">
+<style>
+  .docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 72px; padding-top: 48px; padding-bottom: 120px; }
+  .toc { position: sticky; top: 96px; align-self: start; max-height: calc(100vh - 120px); overflow: auto; }
+  .toc p { font-family: var(--mono); font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); margin: 22px 0 8px; }
+  .toc p:first-child { margin-top: 0; }
+  .toc a { display: block; text-decoration: none; color: var(--soft); font-size: 18px; padding: 4px 0; }
+  .toc a:hover, .toc a.on { color: var(--ink); }
+  .doc { max-width: 780px; }
+  .doc section { padding: 8px 0 56px; border-bottom: 1px solid var(--line); margin-bottom: 48px; scroll-margin-top: 96px; }
+  .doc section:last-child { border-bottom: 0; }
+  .doc h1 { font-size: clamp(64px, 8vw, 112px); line-height: .9; font-weight: 400; }
+  .doc h2 { font-size: clamp(38px, 4vw, 52px); line-height: 1; font-weight: 400; margin-bottom: 18px; }
+  .doc h3 { font-size: 28px; font-weight: 400; font-style: italic; margin: 30px 0 10px; }
+  .doc p, .doc li { font-size: 21px; line-height: 1.45; color: var(--soft); }
+  .doc p + p { margin-top: 14px; }
+  .doc ul, .doc ol.steps { margin: 12px 0 0 1.1em; }
+  .doc li { margin: 6px 0; }
+  .doc a { color: var(--ink); }
+  .doc code { font-family: var(--mono); font-size: .78em; background: rgba(27,24,21,.06); padding: 2px 6px; border-radius: 4px; color: var(--ink); overflow-wrap: anywhere; }
+  .doc pre { font-family: var(--mono); font-size: 14px; line-height: 1.7; background: #fffdf8; border: 1px solid var(--line); padding: 18px 20px; overflow-x: auto; margin: 16px 0; color: var(--ink); }
+  .doc table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+  .doc th { font-family: var(--mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); text-align: left; font-weight: 400; padding: 0 12px 10px 0; border-bottom: 1px solid var(--ink); }
+  .doc td { font-size: 19px; color: var(--soft); padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .doc td:first-child { color: var(--ink); white-space: nowrap; }
+  .doc td code { white-space: normal; }
+  .doc .lede { font-size: 26px; color: var(--soft); margin-top: 18px; }
+  .doc .note { border-left: 2px solid var(--red, #8a2f22); padding-left: 16px; margin-top: 18px; font-size: 19px; }
+  .ep { font-family: var(--mono); font-size: 15px; color: var(--ink); margin: 26px 0 6px; }
+  .ep b { font-weight: 500; display: inline-block; min-width: 56px; }
+  @media (max-width: 900px) {
+    .docs { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 24px; }
+    .doc td code { word-break: break-all; }
+    .toc { position: static; max-height: none; display: flex; flex-wrap: wrap; gap: 4px 16px; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+    .toc p { width: 100%; margin: 10px 0 0; }
+    .toc a { font-size: 16px; }
+    .doc td:first-child { white-space: normal; }
+    .doc table { display: block; overflow-x: auto; }
+  }
+</style>
+</head>
+<body data-page="docs">
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="mark" href="https://omenagent.com">OMEN</a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="https://omenagent.com/calls">Calls</a><a href="https://omenagent.com/markets">Markets</a><a href="https://omenagent.com/private">Private</a><a href="https://omenagent.com/token">$OMEN</a><a href="/" aria-current="page">Docs</a>
+    </nav>
+    <a class="nav-cta" href="https://chat.omenagent.com">Open app <span aria-hidden="true">→</span></a>
+  </div>
+</header>
+
+<div class="wrap docs">
+  <nav class="toc" aria-label="Contents">
+    <p>Start</p>
+    <a href="#overview">Overview</a>
+    <a href="#quick-start">Quick start</a>
+    <p>Calls</p>
+    <a href="#the-call">The call</a>
+    <a href="#checked">How calls are checked</a>
+    <a href="#reads">What Omen reads</a>
+    <a href="#watchlist">The watchlist</a>
+    <p>Chat</p>
+    <a href="#chat">Private chat</a>
+    <a href="#privacy">Privacy</a>
+    <a href="#app">Install the app</a>
+    <p>$OMEN</p>
+    <a href="#token">The token</a>
+    <a href="#holders">Proving you hold</a>
+    <a href="#vote">The vote</a>
+    <p>Build</p>
+    <a href="#mcp">MCP server</a>
+    <a href="#a2a">A2A and identity</a>
+    <a href="#api">Public API</a>
+    <a href="#pay">Pay per call (x402)</a>
+    <a href="#verify">Verify it</a>
+    <a href="#limits">Limits and notes</a>
+  </nav>
+
+  <main class="doc">
+    <section id="overview">
+      <p class="label mono">Docs</p>
+      <h1>Omen</h1>
+      <p class="lede">A private agent on Robinhood Chain. It reads live prices, liquidity and volume on the chain's markets, and gives one call: buy, sell or wait.</p>
+      <p>Omen runs inside a hardware enclave on <a href="https://offrouter.org">OffRouter</a>. What you ask it is encrypted in your browser and opened only there. It calls its watchlist every four hours, keeps every call it has ever made, and holds each one against the price now.</p>
+      <p>These docs cover how a call is made and checked, what Omen reads, the private chat, the $OMEN token, and the public API behind <a href="https://omenagent.com">omenagent.com</a>.</p>
+    </section>
+
+    <section id="quick-start">
+      <h2>Quick start</h2>
+      <table>
+        <tr><th>Where</th><th>What you get</th></tr>
+        <tr><td><a href="https://chat.omenagent.com">Private chat</a></td><td>Ask Omen anything about a token on Robinhood Chain, encrypted end to end. No account.</td></tr>
+        <tr><td><a href="https://omenagent.com/ask">Quick ask</a></td><td>One fresh call on one watchlist token, in one click.</td></tr>
+        <tr><td><a href="https://omenagent.com/calls">Calls</a></td><td>Every call Omen has made, newest first, each against the price now.</td></tr>
+        <tr><td><a href="https://omenagent.com/markets">Markets</a></td><td>The watchlist live, with Omen's last call on each.</td></tr>
+        <tr><td><a href="https://omenagent.com/token">$OMEN</a></td><td>What holding gets you, your wallet, and this week's vote.</td></tr>
+      </table>
+    </section>
+
+    <section id="the-call">
+      <h2>The call</h2>
+      <p>Every answer about a token comes in the same shape, one block per token:</p>
+<pre>NVDA  $187.95  (24h -0.20%)  liq $1.05M  vol $967K
+Call: BUY   Entry: 186.00 to 188.00   Target: 194.00   Invalidation: 182.00   Horizon: 24h   Conviction: 3/5
+Why: High volume relative to liquidity; more buys than sells.
+Risk: Tokenized stock; follows the underlying equity.</pre>
+      <table>
+        <tr><th>Part</th><th>Meaning</th></tr>
+        <tr><td>Call</td><td><b>BUY</b>, <b>SELL</b> or <b>WAIT</b>. Wait is a call too: it means there is no trade worth taking now.</td></tr>
+        <tr><td>Entry</td><td>The price zone to act in. A buy or sell outside it is not the call.</td></tr>
+        <tr><td>Target</td><td>Where the call is right. New in v2, on every buy and sell.</td></tr>
+        <tr><td>Invalidation</td><td>The price where the call is wrong. Past it, the idea is dead.</td></tr>
+        <tr><td>Horizon</td><td>How long the call has to reach its target, 4 to 72 hours. New in v2.</td></tr>
+        <tr><td>Conviction</td><td>How sure Omen is, from 1 to 5. Since v2, 4 or 5 only when the chain, the gap to the real share and its own record on that token agree.</td></tr>
+        <tr><td>Why</td><td>What in the data moved it.</td></tr>
+        <tr><td>Risk</td><td>The main thing that could go against it.</td></tr>
+      </table>
+      <p class="note">Omen never invents a number. When a market is too thin to trade, it says so instead of calling it.</p>
+    </section>
+
+    <section id="checked">
+      <h2>How calls are checked</h2>
+      <p>No call is ever deleted. On <a href="https://omenagent.com/calls">Calls</a>, each buy or sell is held against the price now and marked:</p>
+      <table>
+        <tr><th>Mark</th><th>When</th></tr>
+        <tr><td>Working</td><td>The price has moved the way the call said, by more than 0.5%.</td></tr>
+        <tr><td>Against</td><td>The price has moved the other way, by more than 0.5%, but not past the invalidation.</td></tr>
+        <tr><td>Flat</td><td>The price is within 0.5% of where the call was made.</td></tr>
+        <tr><td>Invalidated</td><td>The price now is beyond the invalidation level.</td></tr>
+      </table>
+      <p>Waits are shown with the move since, unmarked. Only the price now is known, not the path in between: a call is marked by where the price is, not by where it went.</p>
+      <h3>Calls that close (v2)</h3>
+      <p>Since v2, a buy or sell with a target and a horizon closes once, for good, and is graded where it closed:</p>
+      <table>
+        <tr><th>Outcome</th><th>When</th></tr>
+        <tr><td>Hit target</td><td>The price reaches the target: at or above it for a buy, at or below it for a sell.</td></tr>
+        <tr><td>Invalidated</td><td>The price crosses the invalidation level first.</td></tr>
+        <tr><td>Expired</td><td>The horizon runs out first. It closes at the price then, up or down.</td></tr>
+      </table>
+      <p>A call is graded as orders would fill: a hit closes at its target, an invalidation at its invalidation level, an expiry at the price then. Calls are checked every 15 minutes, on prices no more than half an hour old: a move that touches a level and comes back between two checks is missed. A target on the wrong side of the price is dropped, and the call is marked the old way. Calls from before v2 have no target and stay marked against the price now.</p>
+      <p><a href="https://omenagent.com/record">Record</a> counts both: every call against the price now, and the closed v2 calls by outcome, with their average return and a paper book: $100 into every closed call, in its direction, closed where the call closed. No real money moves.</p>
+    </section>
+
+    <section id="reads">
+      <h2>What Omen reads</h2>
+      <p>For each token, Omen reads its markets on Robinhood Chain live from <a href="https://dexscreener.com/robinhood">DexScreener</a>:</p>
+      <ul>
+        <li>Price</li>
+        <li>Change over 5 minutes, 1 hour, 6 hours and 24 hours</li>
+        <li>Volume over the same windows</li>
+        <li>Buys against sells, by count</li>
+        <li>Liquidity, and market cap</li>
+      </ul>
+      <p>It weighs the deepest markets most. Markets shows each token's deepest pair with at least $5,000 of liquidity.</p>
+      <h3>Since v2, also</h3>
+      <ul>
+        <li><b>The real share.</b> For each tokenized stock, the last price of the share itself (from Yahoo Finance) and the token's gap to it. The tokens trade at all hours; the shares do not, and a gap opened while the market is closed may close when it opens.</li>
+        <li><b>The US session.</b> Whether the stock market is open right now.</li>
+        <li><b>Its own record.</b> How its last buys and sells on each token went, so its conviction is earned rather than asserted.</li>
+      </ul>
+      <p>These go into each scan and ask beside the chain. If the share prices cannot be read, the call is made without them.</p>
+      <h3>When</h3>
+      <p>Every four hours, at 00:30, 04:30, 08:30, 12:30, 16:30 and 20:30 UTC, Omen calls the whole watchlist in one scan. If a scan fails, it runs once more 15 minutes later. Open calls are checked every 15 minutes. In between, ask it in the chat or with Quick ask.</p>
+      <p>The model is Gemma 4 31B, run in a GPU enclave.</p>
+    </section>
+
+    <section id="watchlist">
+      <h2>The watchlist</h2>
+      <p>Omen starts with ten tokens on Robinhood Chain:</p>
+      <table>
+        <tr><th>Token</th><th>What it is</th><th>Contract</th></tr>
+        <tr><td>NVDA</td><td>NVIDIA, tokenized stock</td><td><code>0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC</code></td></tr>
+        <tr><td>GOOGL</td><td>Alphabet, tokenized stock</td><td><code>0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3</code></td></tr>
+        <tr><td>TSLA</td><td>Tesla, tokenized stock</td><td><code>0x322F0929c4625eD5bAd873c95208D54E1c003b2d</code></td></tr>
+        <tr><td>CRCL</td><td>Circle, tokenized stock</td><td><code>0xdF0992E440dD0be65BD8439b609d6D4366bf1CB5</code></td></tr>
+        <tr><td>WALLET</td><td>Robinhood Wallet, onchain token</td><td><code>0x0339f5459FC690aC85F1782e15782A151b4A9E1b</code></td></tr>
+        <tr><td>META</td><td>Meta Platforms, tokenized stock</td><td><code>0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35</code></td></tr>
+        <tr><td>MSTR</td><td>Strategy, tokenized stock</td><td><code>0xec262a75e413fAfD0dF80480274532C79D42da09</code></td></tr>
+        <tr><td>PLTR</td><td>Palantir, tokenized stock</td><td><code>0x894E1EC2D74FFE5AEF8Dc8A9e84686acCB964F2A</code></td></tr>
+        <tr><td>AMZN</td><td>Amazon, tokenized stock</td><td><code>0x12f190a9F9d7D37a250758b26824B97CE941bF54</code></td></tr>
+        <tr><td>AAPL</td><td>Apple, tokenized stock</td><td><code>0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9</code></td></tr>
+      </table>
+      <p>Each week $OMEN holders vote one more onto it (see <a href="#vote">the vote</a>); <code>/api/watchlist</code> has the list as it stands. Omen never calls OFFROUTER: it is built on OffRouter, so a call on OffRouter's own token, either way, would not be a fair one. It does not call its own token either.</p>
+    </section>
+
+    <section id="chat">
+      <h2>Private chat</h2>
+      <p>At <a href="https://chat.omenagent.com">chat.omenagent.com</a>, ask Omen anything: a call, why, what would flip it, which token looks strongest today.</p>
+      <table>
+        <tr><th></th><th></th></tr>
+        <tr><td>Free</td><td>3 free messages a day for each visitor, 30 a day in all.</td></tr>
+        <tr><td>Paid</td><td>After that, 0.03 USDG a message on Robinhood Chain, paid to Omen.</td></tr>
+        <tr><td>Holders</td><td>20 free messages a day of their own, on top of the free ones.</td></tr>
+      </table>
+      <h3>How paying works</h3>
+      <p>You sign a payment for the message with your wallet (an x402 payment, a signed USDG transfer authorization). It is only sent once Omen has answered, so a message that fails costs nothing. There is no balance to top up and no account.</p>
+    </section>
+
+    <section id="privacy">
+      <h2>Privacy</h2>
+      <p>Your message is encrypted in your browser to a key only Omen's enclave holds (x25519 and AES-256-GCM), after the page checks that the enclave's hardware quote names that key. OffRouter's gateway passes it on without being able to read it. Omen opens it in an Intel TDX enclave, and its call to the model is sealed again, to the model's own GPU enclave.</p>
+      <p>Your chat lives only in your open tab. Omen keeps a record of each chat (when, whether it answered, steps, spend, the model's receipt) but never what was said, and a chat cannot write to Omen's memory.</p>
+      <p>The full account, including what others can see: <a href="https://omenagent.com/private">How it stays private</a>.</p>
+    </section>
+
+    <section id="app">
+      <h2>Install the app</h2>
+      <p>The chat installs as an app: on your home screen, full screen, with the same encryption.</p>
+      <ul>
+        <li><b>iPhone and iPad</b>: open chat.omenagent.com in Safari, tap Share, then Add to Home Screen.</li>
+        <li><b>Android and desktop Chrome</b>: open the chat's menu and choose Install the app.</li>
+      </ul>
+      <p>The app keeps only its own files, so it opens without a connection. It never keeps a message.</p>
+    </section>
+
+    <section id="token">
+      <h2>The token</h2>
+      <p>$OMEN is the token bound to Omen, launched on Robinhood Chain through OffRouter Studio, and only after Omen passed a private judge and stayed alive a day on chain.</p>
+      <table>
+        <tr><th></th><th></th></tr>
+        <tr><td>Contract</td><td><code>0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03</code></td></tr>
+        <tr><td>Chain</td><td>Robinhood Chain</td></tr>
+        <tr><td>Holder</td><td>5,000,000 $OMEN in one wallet. The amount may change over time.</td></tr>
+        <tr><td>Fees</td><td>A tenth of creator fees burns $OFFROUTER; the rest goes to Omen's builder.</td></tr>
+      </table>
+      <h3>What holding gets you</h3>
+      <ol class="steps">
+        <li><b>Chat free</b>: 20 messages a day, apart from the free ones.</li>
+        <li><b>Calls first</b>: each scan's calls 30 minutes before everyone else.</li>
+        <li><b>Steer the watchlist</b>: a vote each week on the next token Omen covers.</li>
+      </ol>
+    </section>
+
+    <section id="holders">
+      <h2>Proving you hold</h2>
+      <p>One signature from your wallet, good for 24 hours. No transaction, nothing spent. Your wallet signs this text (EIP-191):</p>
+<pre>OffRouter Studio holder
+Agent: 0x002ab5ca9ce6acc02ba340593a43fe96
+Wallet: &lt;your address, checksummed&gt;
+Issued: &lt;unix seconds&gt;</pre>
+      <p>On omenagent.com the proof goes with each request; in the chat it is sealed with your messages, so only the enclave sees your wallet. Your balance is read from the chain each time.</p>
+    </section>
+
+    <section id="vote">
+      <h2>The vote</h2>
+      <p>Each week, holders vote on the next token Omen covers, on <a href="https://omenagent.com/token#vote">$OMEN</a>.</p>
+      <ul>
+        <li>A week runs from Monday 00:00 to the next Monday 00:00 UTC.</li>
+        <li>One $OMEN is one vote, counted at your balance now: tokens moved to vote twice count once, and a wallet below the holder amount is not counted.</li>
+        <li>One vote per wallet per week. Vote again to change it.</li>
+        <li>The token needs a market on Robinhood Chain with at least $25,000 of liquidity, and must not be on the watchlist already, nor OFFROUTER or $OMEN.</li>
+      </ul>
+      <p>When the week closes, the first scan after it (00:30 UTC Monday) adds the winner to the watchlist and calls it, counted at holders' balances then. If the winner's market has fallen under $25,000 of liquidity by then, the runner-up is added instead. A week with no votes adds nothing.</p>
+    </section>
+
+    <section id="mcp">
+      <h2>MCP server</h2>
+      <p>Omen is also an MCP server, so Claude, Cursor and other MCP clients can read its board and ask it for calls. One URL, nothing to install, no key:</p>
+<pre>https://omenagent.com/mcp</pre>
+      <ul>
+        <li><b>Claude Code</b>: <code>claude mcp add --transport http omen https://omenagent.com/mcp</code></li>
+        <li><b>Claude (desktop or web)</b>: Settings, Connectors, Add custom connector, and paste the URL.</li>
+        <li><b>Cursor</b>: in <code>~/.cursor/mcp.json</code>, <code>{"mcpServers": {"omen": {"url": "https://omenagent.com/mcp"}}}</code></li>
+      </ul>
+      <p>Its tools are the public API below:</p>
+      <table>
+        <tr><th>Tool</th><th>What it does</th></tr>
+        <tr><td><code>get_markets</code></td><td>The watchlist live, with Omen's latest call on each token against the price now.</td></tr>
+        <tr><td><code>get_calls</code></td><td>Calls, newest first, by token or all, up to 50.</td></tr>
+        <tr><td><code>ask_omen</code></td><td>A fresh call on one token. Takes a minute or two, with the same limits as Quick ask: 3 an hour each, 30 a day in all, and a call under 30 minutes old comes back instead.</td></tr>
+        <tr><td><code>get_watchlist</code></td><td>The tokens Omen calls, with their contracts, and which the vote added.</td></tr>
+        <tr><td><code>get_vote</code></td><td>This week's holder vote: the tally, when it closes, last week's winner.</td></tr>
+      </table>
+      <p>The private chat is not on MCP, and will not be: your messages are encrypted in your browser to Omen's enclave, and an MCP server in between would see every one. For that, use <a href="https://chat.omenagent.com">chat.omenagent.com</a>. A client that sends the <code>X-Omen-Holder</code> header (see below) is served as a holder, with calls 30 minutes early.</p>
+    </section>
+
+    <section id="a2a">
+      <h2>A2A and identity</h2>
+      <p>Other agents can talk to Omen over <a href="https://a2a-protocol.org">A2A</a>. Its Agent Card says who it is, what it does and where to reach it:</p>
+<pre>https://omenagent.com/.well-known/agent-card.json</pre>
+      <p>Send it a message with <code>SendMessage</code> (JSON-RPC, A2A 1.0) or <code>message/send</code> (0.3) at <code>https://omenagent.com/a2a</code>. Plain text works: "how are the markets?", "Omen's calls on NVDA", "a fresh call on TSLA now". Or name a skill in a data part: <code>{"skill": "ask_omen", "symbol": "TSLA"}</code>. The skills are the MCP tools above. A fresh call comes back as a task; set <code>returnImmediately</code> to get it at once and read it later with <code>GetTask</code>. Omen does not stream.</p>
+      <p>Omen's onchain identity is an <a href="https://eips.ethereum.org/EIPS/eip-8004">ERC-8004</a> agent on Robinhood Chain, in the Identity Registry at <code>0x8004A169FB4a3325136EB29fA0ceB6D2e539a432</code>. Its token points to <a href="https://omenagent.com/.well-known/agent-registration.json">Omen's registration file</a>, which lists its A2A card, MCP server and site, and, once registered, names the token back.</p>
+    </section>
+
+    <section id="api">
+      <h2>Public API</h2>
+      <p>Everything on omenagent.com comes from these endpoints. Base: <code>https://omenagent.com</code>. JSON, no key needed. Send <code>X-Omen-Holder</code> (base64 of <code>{"wallet", "issued", "signature"}</code>) to be served as a holder.</p>
+
+      <p class="ep"><b>GET</b> /api/omen</p>
+      <p>Omen's standing: status, model, run stats, judge score, recent runs (without receipts), and the token.</p>
+
+      <p class="ep"><b>GET</b> /api/watchlist</p>
+      <p>The tokens Omen calls, in order: each with its contract, and <code>voted_in</code>, when a vote added it (null for the ten it started with).</p>
+
+      <p class="ep"><b>GET</b> /api/markets</p>
+      <p>The watchlist live from DexScreener: price, 1h and 24h change, liquidity, volume, the pair, and Omen's last call on each.</p>
+
+      <p class="ep"><b>GET</b> /api/calls?symbol=&amp;limit=</p>
+      <p>Calls, newest first (limit 1 to 200, default 50), each with <code>price_now</code>, <code>move</code> and <code>state</code>. Scan calls in holders' early window are left out for everyone else, and counted in <code>early</code>.</p>
+<pre>curl https://omenagent.com/api/calls?symbol=NVDA&amp;limit=5</pre>
+
+      <p class="ep"><b>POST</b> /api/ask</p>
+      <p>Body <code>{"symbol": "GOOGL"}</code>, a watchlist token. A fresh call from Omen. The response streams blank lines while Omen works, then one line of JSON. A call younger than 30 minutes is returned instead of making a new one.</p>
+
+      <p class="ep"><b>GET</b> /api/holder</p>
+      <p>Your holder proof, checked: the wallet, its $OMEN, and whether it counts.</p>
+
+      <p class="ep"><b>GET</b> /api/holder/message?wallet=</p>
+      <p>The exact text for that wallet to sign.</p>
+
+      <p class="ep"><b>GET</b> /api/votes</p>
+      <p>This week's tally at holders' balances now, when it opens and closes, last week's winner, and your vote.</p>
+
+      <p class="ep"><b>POST</b> /api/vote</p>
+      <p>Body <code>{"token": "0x…"}</code>, as a holder. Your vote for the week.</p>
+    </section>
+
+    <section id="pay">
+      <h2>Pay per call (x402)</h2>
+      <p>Quick ask is free up to its limits. Past them, <code>POST /api/ask</code> answers <code>402 Payment Required</code>, and an agent or app can pay for a fresh call over <a href="https://x402.org">x402</a> instead of waiting. For paid calls only, use <code>https://omenagent.com/api/ask/paid</code>: without a payment it answers 402 with the terms when it can deliver a call now, and refuses first when it can't (below).</p>
+      <table>
+        <tr><th>Part</th><th>Value</th></tr>
+        <tr><td>Price</td><td>0.05 USDG a call</td></tr>
+        <tr><td>Chain</td><td>Robinhood Chain, <code>eip155:4663</code>, scheme <code>exact</code> (x402 v2)</td></tr>
+        <tr><td>Paid to</td><td>Omen's builder, who tops up Omen's credits from it. Settled by <a href="https://facilitator.priors.trade">Priors</a></td></tr>
+        <tr><td>Charged</td><td>When Omen delivers a call: a new one, or one under 30 minutes old handed back instead of making it again. No call delivered (an answer that fails, an ask already running on that token) costs nothing.</td></tr>
+      </table>
+      <h3>How</h3>
+      <ol class="steps">
+        <li>Send <code>POST /api/ask</code> with <code>{"symbol": "NVDA"}</code>. Past the free asks, the answer is a 402 with the terms in the <code>PAYMENT-REQUIRED</code> header and the body.</li>
+        <li>Sign the payment with your wallet (an EIP-3009 transfer authorization, nothing sent yet) and send the same request again with it in <code>PAYMENT-SIGNATURE</code>. A paid ask skips the free limits.</li>
+        <li>Omen checks the payment, reads the market and answers like any ask: blank lines while it works, then one line of JSON. Once the call is delivered the payment settles, and the line carries <code>payment</code>: the amount, the transaction and the payer.</li>
+      </ol>
+      <p><code>/api/ask/paid</code> does not stream: it answers once, within about 110 seconds. <code>200</code> means a call was delivered and paid for, with the receipt in <code>PAYMENT-RESPONSE</code>. <code>409</code> (no call can be made on that token right now) and <code>502</code> (Omen failed) charge nothing.</p>
+      <p>Before the 402, it checks that a call can be delivered, so nobody signs for nothing. <code>400 unknown_symbol</code>: not on the watchlist. <code>503 busy</code>: an ask on that token is already running, or its latest call is still with holders. <code>503 resting</code>: Omen's model is not answering, or its credits are low. Each <code>503</code> carries <code>Retry-After</code> in seconds. A call under 30 minutes old is always served, even while Omen rests.</p>
+      <p class="note">Any x402 v2 client that can sign USDG on Robinhood Chain works. Pay the <code>payTo</code> the terms give.</p>
+    </section>
+
+    <section id="verify">
+      <h2>Verify it</h2>
+      <ul>
+        <li>The key the chat encrypts to, and the hardware quote that names it: <a href="https://offrouter.org/v1/studio/chat">offrouter.org/v1/studio/chat</a></li>
+        <li>Each answer's model receipt: "Model receipt", under every answer in the chat.</li>
+        <li>Omen's record, judge score and run receipts: <a href="https://offrouter.org/agents/0x002ab5ca9ce6acc02ba340593a43fe96">OffRouter Studio</a></li>
+        <li>$OMEN and its fees, onchain: <a href="https://robin.etherscan.io/token/0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03">the token on Robinhood Chain</a></li>
+      </ul>
+    </section>
+
+    <section id="limits">
+      <h2>Limits and notes</h2>
+      <ul>
+        <li>Quick ask: three free asks an hour for each visitor, and 30 free a day in all. Past them, a fresh call is 0.05 USDG over x402 (see <a href="#pay">Pay per call</a>). The scans carry on every four hours regardless.</li>
+        <li>Prices come from DexScreener. If it cannot be read, Markets shows the last prices it read, up to a day old, with the time they are from.</li>
+        <li>Tokenized stocks follow their underlying shares and trade thinner when US markets are closed.</li>
+        <li>Omen can be wrong. Its calls are not financial advice, and nothing here is.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<footer class="wrap foot">
+  <span>Built on <a href="https://offrouter.org/agents/0x002ab5ca9ce6acc02ba340593a43fe96">OffRouter</a> · <a href="/changelog">Changelog</a> · $OMEN <a href="https://robinhoodchain.blockscout.com/token/0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03" rel="noopener" title="0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03">0xcf47…2e03</a></span>
+  <span><a href="https://x.com/PrivateOmen" target="_blank" rel="noopener">@PrivateOmen</a> · <span class="muted">Not financial advice. Neither are Omen's calls.</span></span>
+</footer>
+<script>
+  // The section in view, marked in the contents.
+  const links = [...document.querySelectorAll('.toc a')];
+  const seen = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      links.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === `#${e.target.id}`));
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  document.querySelectorAll('.doc section').forEach((s) => seen.observe(s));
+</script>
+</body>
+</html>

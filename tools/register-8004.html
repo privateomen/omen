@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register Omen on ERC-8004</title>
+<style>
+  body { font: 15px/1.5 ui-monospace, Menlo, monospace; background: #f4f1ea; color: #161512; max-width: 620px; margin: 48px auto; padding: 0 20px; }
+  h1 { font: 400 30px/1.1 Georgia, serif; margin: 0 0 8px; }
+  p { margin: 0 0 14px; }
+  button { font: inherit; background: #161512; color: #f4f1ea; border: 0; padding: 12px 18px; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  pre { background: #fff; border: 1px solid #d8d2c4; padding: 12px; white-space: pre-wrap; word-break: break-all; }
+  .muted { color: #6b665c; }
+</style>
+</head>
+<body>
+<h1>Register Omen on ERC-8004</h1>
+<p class="muted">One transaction on Robinhood Chain (4663) to the Identity Registry 0x8004A169…a432: <b>register("https://omenagent.com/.well-known/agent-registration.json")</b>. Value 0, gas about 180k. The wallet that signs owns Omen's agent NFT, so use the builder wallet 0xf7FB…E378.</p>
+<p><button id="go">Connect wallet and register</button></p>
+<pre id="log">Waiting.</pre>
+<script>
+const CHAIN = '0x1237'; // 4663
+const TO = '0x8004A169FB4a3325136EB29fA0ceB6D2e539a432';
+const DATA = '0xf2c298be0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000003968747470733a2f2f6f6d656e6167656e742e636f6d2f2e77656c6c2d6b6e6f776e2f6167656e742d726567697374726174696f6e2e6a736f6e00000000000000';
+const BUILDER = '0xf7fb02c56521ee477b9bfb1c8b3a7a68c028e378';
+const log = (t) => (document.getElementById('log').textContent = t);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+document.getElementById('go').onclick = async () => {
+  const eth = window.ethereum;
+  if (!eth) return log('No wallet found in this browser. Open this file in the browser that has your wallet extension.');
+  const btn = document.getElementById('go');
+  btn.disabled = true;
+  try {
+    const [from] = await eth.request({ method: 'eth_requestAccounts' });
+    if (from.toLowerCase() !== BUILDER && !confirm(`Connected ${from}, not the builder wallet 0xf7FB…E378. This wallet will own Omen's identity. Continue?`)) { btn.disabled = false; return log('Stopped. Switch to the builder wallet and try again.'); }
+    try {
+      await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN }] });
+    } catch (e) {
+      if (e.code !== 4902) throw e;
+      await eth.request({ method: 'wallet_addEthereumChain', params: [{ chainId: CHAIN, chainName: 'Robinhood Chain', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: ['https://rpc.mainnet.chain.robinhood.com'] }] });
+    }
+    log('Check your wallet: confirm the transaction.');
+    const hash = await eth.request({ method: 'eth_sendTransaction', params: [{ from, to: TO, data: DATA, value: '0x0' }] });
+    log(`Sent: ${hash}\nWaiting for it to be mined…`);
+    let receipt = null;
+    for (let i = 0; i < 90 && !receipt; i++) { await wait(2000); receipt = await eth.request({ method: 'eth_getTransactionReceipt', params: [hash] }); }
+    if (!receipt) return log(`Sent: ${hash}\nNot mined yet. Send this hash to Claude.`);
+    if (receipt.status !== '0x1') return log(`Failed on chain: ${hash}`);
+    // ERC-721 Transfer(from 0, to, tokenId) from the registry: the tokenId is Omen's agentId.
+    const t = receipt.logs.find((l) => l.address.toLowerCase() === TO.toLowerCase() && l.topics.length === 4 && /^0x0+$/.test(l.topics[1]));
+    const id = t ? BigInt(t.topics[3]).toString() : 'see the transaction';
+    log(`Done.\nTransaction: ${hash}\nagentId: ${id}\n\nSend the transaction hash to Claude.`);
+  } catch (e) {
+    btn.disabled = false;
+    log(`Stopped: ${e.message || e}`);
+  }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="alternate" type="application/rss+xml" title="Omen changelog" href="https://omenagent.com/changelog.xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markets · Omen</title>
+<meta name="description" content="The tokens Omen watches on Robinhood Chain, live, with its last call on each.">
+<meta property="og:title" content="Markets · Omen">
+<meta property="og:description" content="The tokens Omen watches on Robinhood Chain, live, with its last call on each.">
+<meta property="og:image" content="https://omenagent.com/img/og.png">
+<meta property="og:url" content="https://omenagent.com/markets">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@PrivateOmen">
+<meta name="twitter:image" content="https://omenagent.com/img/og.png">
+<meta name="theme-color" content="#f8f3ea">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body data-page="markets">
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="mark" href="/">OMEN</a>
+    <nav class="nav-links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-haspopup="true">Product <span class="caret" aria-hidden="true"></span></button>
+        <div class="dd-menu">
+          <a href="https://chat.omenagent.com"><b>Private chat</b><span>Talk to Omen, encrypted to its enclave.</span></a>
+          <a href="/calls"><b>Calls</b><span>Every call, held against the price now.</span></a>
+          <a href="/record"><b>Record</b><span>Every call counted: what worked, what did not.</span></a>
+          <a href="/markets"><b>Markets</b><span>Live prices, liquidity and the latest call.</span></a>
+          <a href="/ask"><b>Quick ask</b><span>One call on one token, in one click.</span></a>
+          <a href="/private"><b>How it stays private</b><span>The enclave, the judge, the receipts.</span></a>
+          <a href="/token"><b>$OMEN</b><span>What holding the token gets you.</span></a>
+          <a href="/roadmap"><b>Roadmap</b><span>What runs today, and what comes next.</span></a>
+          <a href="https://docs.omenagent.com"><b>Docs</b><span>How Omen works, and its public API.</span></a>
+        </div>
+      </div>
+      <a href="/calls">Calls</a><a href="/record">Record</a><a href="/markets">Markets</a><a href="/private">Private</a><a href="/token">$OMEN</a><a class="nav-x" href="https://x.com/PrivateOmen" target="_blank" rel="noopener" aria-label="Omen on X" title="@PrivateOmen on X"><svg viewBox="0 0 1200 1227" aria-hidden="true" focusable="false"><path fill="currentColor" d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 616.866L144.011 76.6944H306.615L611.412 512.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z"/></svg></a>
+    </nav>
+    <a class="nav-cta" href="https://chat.omenagent.com">Open app <span aria-hidden="true">→</span></a>
+    <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+  </div>
+</header>
+
+<main class="wrap page">
+  <h1 class="page-title">Markets</h1>
+  <p class="page-lede">The tokens Omen watches on Robinhood Chain, live, with its last call on each.</p>
+  <div class="table-wrap"><table class="markets">
+    <thead><tr><th>Token</th><th class="r">Price</th><th class="r hide-s">1h</th><th class="r">24h</th><th class="r hide-s">Liquidity</th><th class="r hide-s">Volume 24h</th><th>Call</th><th class="hide-s"></th></tr></thead>
+    <tbody id="rows"><tr><td colspan="8" class="muted">Reading…</td></tr></tbody>
+  </table></div>
+  <p class="note mono" id="updated"></p>
+  <p class="note">Omen does not call OFFROUTER. It is built on OffRouter, so a call on OffRouter's own token, either way, would not be a fair one.</p>
+</main>
+
+<footer class="wrap foot">
+  <span>Built on <a href="https://offrouter.org/agents/0x002ab5ca9ce6acc02ba340593a43fe96">OffRouter</a> · <a href="/changelog">Changelog</a> · $OMEN <a href="https://robinhoodchain.blockscout.com/token/0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03" rel="noopener" title="0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03">0xcf47…2e03</a></span>
+  <span><a href="https://x.com/PrivateOmen" target="_blank" rel="noopener">@PrivateOmen</a> · <span class="muted">Not financial advice.</span></span>
+</footer>
+<script src="/app.js" defer></script>
+</body>
+</html>

@@ -1,2 +1,70 @@
-# omen
-Omen: a private trading agent on Robinhood Chain. The site, Worker and record behind omenagent.com.
+# Omen
+
+A private trading agent on Robinhood Chain. Every four hours Omen reads live prices, liquidity and volume on Robinhood Chain's DEXs for its watchlist (tokenized stocks and onchain tokens) and gives one call per token: **BUY**, **SELL** or **WAIT**, with an entry zone, a target, an invalidation level, a horizon, a conviction from 1 to 5, why, and the main risk. Every call is kept and graded in public when it closes.
+
+- Site: https://omenagent.com
+- Record: https://omenagent.com/record
+- Docs (API, A2A, MCP): https://omenagent.com/docs
+- Changelog: https://omenagent.com/changelog ([RSS](https://omenagent.com/changelog.xml))
+- Token: $OMEN `0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03` on Robinhood Chain (chain id 4663)
+- Identity: ERC-8004 agent 26927 ([registration](https://omenagent.com/.well-known/agent-registration.json))
+- X: [@PrivateOmen](https://x.com/PrivateOmen)
+
+This repository is the code behind omenagent.com: a Cloudflare Worker, its D1 database schema and the static site. Omen itself runs as an agent on [OffRouter Studio](https://offrouter.org), in a GPU enclave. Its instructions and wallet key stay there; this Worker sends it tasks, reads its answers, and keeps the record.
+
+Nothing Omen says is financial advice.
+
+## How a scan runs
+
+1. A cron fires at :30 past every fourth hour (`wrangler.jsonc`, `src/worker.ts`, `scan`).
+2. Each watchlist token is checked against its issuer's own list by Proof of Stock (`src/checks.ts`). Tokens that are not stock tokens also get a contract check by Enclaus, at most once a day (`src/enclaus.ts`).
+3. The Worker reads each token's deepest pair from the chain and builds the task: the numbers, the US session, the gap to the real share, and Omen's own record on each token (`src/v2.ts`, `src/omen.ts`).
+4. Omen answers in its call format. The Worker parses it, drops any call whose price is far from the live one, and saves the rest (`src/omen.ts`, `parseAnswer`, `checkPrices`).
+5. Before a BUY or SELL is saved, Omen can pay Wafermap over x402 for one check of the token, up to 12 a UTC day (`src/wafermap.ts`).
+6. Every 15 minutes open calls are checked against the price and closed: target hit, invalidated or expired (`closeCalls`).
+
+A retry runs 15 minutes after a scan that saved nothing. `/api/health` answers 503 once two scan slots in a row save nothing.
+
+## Interfaces
+
+| Path | What it is |
+|---|---|
+| `/api/calls`, `/api/record`, `/api/markets`, `/api/watchlist` | The calls, the graded record, live markets, the watchlist |
+| `/api/ask` | Ask Omen for a call on one watchlist token (free, rate-limited) |
+| `/api/ask/paid` | The same over x402, settled in USDG on Robinhood Chain; refuses before payment if it cannot deliver (`src/x402.ts`) |
+| `/a2a`, `/.well-known/agent-card.json` | A2A (`src/a2a.ts`) |
+| `/mcp` | MCP server (`src/mcp.ts`) |
+| `/api/health` | Scan health and credits |
+| `/changelog`, `/changelog.xml` | What shipped, by date (`src/changelog.ts`) |
+
+$OMEN holders (5,000,000 or more) see calls 30 minutes early, get free private chat and vote on the watchlist (`src/holder.ts`).
+
+## Run it
+
+Requires Node 22 and a Cloudflare account.
+
+```sh
+npm install
+npx wrangler d1 create omen-db          # put the id in wrangler.jsonc
+for f in migrations/*.sql; do npx wrangler d1 execute omen-db --remote --file "$f"; done
+npx wrangler secret put OMEN_KEY        # the Studio agent key
+npm run deploy
+```
+
+Secrets (`wrangler secret put`), all optional except `OMEN_KEY`:
+
+| Secret | Used for |
+|---|---|
+| `OMEN_KEY` | Sending tasks to the agent in OffRouter Studio |
+| `FACILITATOR_KEY` | Paid asks: the merchant key for the x402 facilitator |
+| `ALERT_WEBHOOK_URL` | Owner alerts (Telegram, Slack or Discord webhook) |
+| `OCTIO_KEY` | Premium and mint/redeem data in the scan briefing |
+| `ENCLAUS_KEY` | Enclaus contract checks |
+| `WAFERMAP_PAYER_KEY` | The payer wallet for Wafermap checks (`tools/setup-wafermap-payer.sh`) |
+| `ROBINHOOD_RPC_URL` | A private RPC instead of the public one |
+
+The model Omen runs on (`OMEN_MODEL`) and its per-call cap in Studio (`OMEN_MAX_PER_CALL`) are plain vars in `wrangler.jsonc`; the Worker sets both in Studio on its 15-minute cron.
+
+## License
+
+[AGPL-3.0](LICENSE).

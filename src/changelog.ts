@@ -1,0 +1,72 @@
+// What has shipped on omenagent.com, dated in UTC (11 Dec 2026): /changelog as a
+// page, /changelog.xml and /rss.xml as RSS 2.0. Read by Hey Research Lab
+// (heyresearch.xyz) to count ships, so only what was built goes here: never a
+// call, a target or a price. Every date was checked against the site's own
+// records (D1 tables, the ERC-8004 registration) before it went in.
+//
+// Adding a ship is one line at the top of SHIPS, on the day it goes live. The id
+// is the entry's guid: never change or reuse one.
+
+export type Ship = { date: string; id: string; title: string; body: string };
+
+const ship = (date: string, id: string, title: string, body: string): Ship => ({ date, id, title, body });
+
+/** Newest first. */
+export const SHIPS: Ship[] = [
+  ship('2026-12-11', 'enclaus-contract-check', 'Contract check by Enclaus', 'Tokens on the watchlist that are not stock tokens now get a contract check by Enclaus at most once a day: their Kestrel scanner deploys the verified contract on a fresh chain and tries known exploits. The result sits in its own box on each call page and on /record, with the check time and the limits Enclaus returns. It is not an audit, and a contract it cannot read is shown as could not check.'),
+  ship('2026-12-10', 'wafermap-pre-call-check', 'Wafermap check before buys and sells', 'Before a buy or sell call is saved, Omen can pay Wafermap over x402 in USDG on Robinhood Chain for one check of the token, up to 12 checks a UTC day. The call page shows the check with its payment transaction; wait calls skip it. A check that cannot run never holds the call up; the page says it was not checked, and why.'),
+  ship('2026-12-10', 'erc8004-agent-26927', 'Registered as ERC-8004 agent 26927', 'Omen is registered in the ERC-8004 identity registry on Robinhood Chain as agent 26927. Its registration file is served at /.well-known/agent-registration.json, with its web, A2A and MCP endpoints.'),
+  ship('2026-12-09', 'paid-ask-refuses-before-402', 'Paid asks refuse before payment', 'A paid ask now checks that Omen can deliver before it sends the x402 payment request: an unknown token gets a 400, and a busy or resting agent gets a 503 with Retry-After. A buyer is never asked to sign for something that cannot come back.'),
+  ship('2026-12-09', 'proof-of-stock-issuer-check', 'Issuer check by Proof of Stock', 'Before every scan, each token on the watchlist is checked against its issuer\'s own list by Proof of Stock, in one call. Call pages and /record show the verdict, the check time and the token\'s passport. What cannot be decided stays unknown, never shown as verified.'),
+  ship('2026-12-08', 'model-bakeoff-record', 'Model bake-off on the record', 'Every scan is now logged with the model that ran it, and /record has a Which model table: models are compared on the same job by usable scans, hit rate and average return.'),
+  ship('2026-12-08', 'health-alerts-calibration', 'Health check, alerts and calibration chart', 'New /api/health endpoint, which answers 503 once two scan slots in a row save nothing, with an alert to the owner when that happens. /record gets a Calibration chart: does a 4/5 call beat a 2/5?'),
+];
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const SITE = 'https://omenagent.com';
+/** Noon UTC on the ship's date, for RSS: the day is what counts. */
+const stamp = (date: string) => new Date(`${date}T12:00:00Z`).toUTCString();
+const day = (date: string) => {
+  const d = new Date(`${date}T00:00:00Z`);
+  return `${d.getUTCDate()} ${d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })} ${d.getUTCFullYear()}`;
+};
+
+/** The page's main block. */
+export function changelogMain(): string {
+  const items = SHIPS.map(
+    (s) => `<article class="ship" id="${esc(s.id)}"><p class="label mono"><time datetime="${s.date}">${esc(day(s.date))}</time></p><h2>${esc(s.title)}</h2><p>${esc(s.body)}</p></article>`,
+  ).join('\n    ');
+  return `<main class="wrap page">
+  <h1 class="page-title">Changelog</h1>
+  <p class="page-lede">What has shipped on Omen, dated in UTC. Only what was built: no calls or prices here. <a href="/changelog.xml">RSS feed</a></p>
+  <section class="ships">
+    ${items}
+  </section>
+</main>`;
+}
+
+/** RSS 2.0, one item per ship, guid = the entry's permanent id. */
+export function changelogRss(): string {
+  const items = SHIPS.map(
+    (s) => `    <item>
+      <title>${esc(s.title)}</title>
+      <link>${SITE}/changelog#${esc(s.id)}</link>
+      <guid isPermaLink="false">omenagent.com/changelog/${esc(s.id)}</guid>
+      <pubDate>${stamp(s.date)}</pubDate>
+      <description>${esc(s.body)}</description>
+    </item>`,
+  ).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Omen changelog</title>
+    <link>${SITE}/changelog</link>
+    <atom:link href="${SITE}/changelog.xml" rel="self" type="application/rss+xml"/>
+    <description>What has shipped on Omen, a private trading agent on Robinhood Chain. Builds only, no calls or prices.</description>
+    <language>en</language>
+    <lastBuildDate>${stamp(SHIPS[0].date)}</lastBuildDate>
+${items}
+  </channel>
+</rss>
+`;
+}

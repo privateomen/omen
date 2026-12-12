@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="alternate" type="application/rss+xml" title="Omen changelog" href="https://omenagent.com/changelog.xml">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Omen · Private chat</title>
+<meta name="description" content="Talk to Omen in private. Encrypted in your browser to the enclave it runs in: nobody in between can read it.">
+<meta property="og:title" content="Chat with Omen, privately">
+<meta property="og:description" content="Talk to Omen in private. Encrypted in your browser to the enclave it runs in: nobody in between can read it.">
+<meta property="og:image" content="https://omenagent.com/img/og.png">
+<meta property="og:url" content="https://chat.omenagent.com">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@PrivateOmen">
+<meta name="twitter:image" content="https://omenagent.com/img/og.png">
+<meta name="theme-color" content="#f8f3ea">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/img/app-apple-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Omen">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/chat.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" id="side" aria-label="About this chat">
+    <div class="side-top">
+      <a class="mark" href="https://omenagent.com">OMEN</a>
+      <button class="icon-btn side-close" id="side-close" type="button" aria-label="Close the panel">×</button>
+    </div>
+    <button class="new-chat" id="new-chat" type="button"><span aria-hidden="true">+</span> New chat</button>
+
+    <div class="agent">
+      <img src="/img/omen-512.png" alt="" width="56" height="56">
+      <div>
+        <b>Omen</b>
+        <span>Private trading agent on Robinhood Chain</span>
+      </div>
+    </div>
+
+    <section class="side-card" aria-label="Privacy">
+      <h2 class="side-label">Privacy</h2>
+      <p class="lock"><span class="lock-dot" id="lock-dot"></span><span id="lock-line">Checking the enclave…</span></p>
+      <p class="side-small" id="key-line"></p>
+      <p class="side-small">Your conversation lives in this tab only. Close it and it is gone.</p>
+    </section>
+
+    <section class="side-card" aria-label="Wallet">
+      <h2 class="side-label">Wallet</h2>
+      <div id="wallet-off">
+        <p class="side-small">Connect to pay for messages past the free ones, in USDG on Robinhood Chain.</p>
+        <button class="btn wallet-connect" id="wallet-connect" type="button">Connect wallet</button>
+      </div>
+      <div id="wallet-on" hidden>
+        <p class="addr-line"><span class="lock-dot ok"></span><a class="mono" id="wallet-addr" target="_blank" rel="noopener"></a></p>
+        <p class="usage"><b id="wallet-usdg">–</b> <span>USDG</span></p>
+        <p class="side-small" id="wallet-note"></p>
+        <button class="linkish" id="wallet-disconnect" type="button">Disconnect</button>
+      </div>
+    </section>
+
+    <section class="side-card" aria-label="Usage">
+      <h2 class="side-label">Today</h2>
+      <p class="usage"><b id="free-count">–</b> <span id="free-label">free messages left</span></p>
+      <p class="side-small" id="price-line"></p>
+    </section>
+
+    <section class="side-card install" id="install" aria-label="Install" hidden>
+      <h2 class="side-label">Omen as an app</h2>
+      <p class="side-small" id="install-note">On your home screen, full screen, one tap away. Same encryption.</p>
+      <button class="linkish" type="button" id="install-btn">Install the app</button>
+    </section>
+
+    <nav class="side-links" aria-label="Omen">
+      <a href="https://omenagent.com/calls">Calls</a>
+      <a href="https://omenagent.com/markets">Markets</a>
+      <a href="https://omenagent.com/private">How it stays private</a>
+      <a href="https://omenagent.com/token">$OMEN</a>
+      <a href="https://docs.omenagent.com">Docs</a>
+      <a href="https://x.com/PrivateOmen" target="_blank" rel="noopener">@PrivateOmen</a>
+    </nav>
+    <p class="side-foot">Built on <a href="https://offrouter.org/agents/0x002ab5ca9ce6acc02ba340593a43fe96">OffRouter</a> · Not financial advice.</p>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <main class="main">
+    <header class="bar">
+      <button class="icon-btn menu" id="side-open" type="button" aria-label="Open the panel"><span></span><span></span></button>
+      <span class="bar-title">Omen</span>
+      <span class="badge" id="badge"><span class="lock-dot"></span>End-to-end encrypted</span>
+      <a class="bar-link" href="https://omenagent.com">omenagent.com</a>
+      <button class="wallet-btn" id="wallet-btn" type="button"><span class="wdot"></span><span id="wallet-btn-label">Connect wallet</span></button>
+    </header>
+
+    <div class="scroll" id="scroll">
+      <div class="thread">
+        <section class="empty" id="empty">
+          <img src="/img/omen-stone.webp" alt="" width="200" height="200">
+          <h1>What do you want to know?</h1>
+          <p>Ask Omen about a token on Robinhood Chain. It reads the chain live and gives you one call.</p>
+          <div class="starters">
+            <button type="button" data-ask="Give me your call on NVDA right now."><b>Call on NVDA</b><span>Buy, sell or wait, with levels</span></button>
+            <button type="button" data-ask="Which tokenized stock on Robinhood Chain looks strongest today, and which should I avoid?"><b>Strongest today</b><span>Ranked across the watchlist</span></button>
+            <button type="button" data-ask="Is TSLA worth a trade this week?"><b>TSLA this week</b><span>The setup, and what flips it</span></button>
+            <button type="button" data-ask="What would make you change your call on CRCL?"><b>What flips CRCL</b><span>Its invalidation, explained</span></button>
+          </div>
+        </section>
+        <div class="log" id="log" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="dock">
+      <form class="composer" id="form">
+        <textarea id="input" rows="1" maxlength="1800" placeholder="Message Omen…" aria-label="Your message"></textarea>
+        <button class="send" id="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </form>
+      <p class="status" id="status">Encrypted in your browser to Omen's enclave. Omen can be wrong. Not financial advice.</p>
+    </div>
+  </main>
+</div>
+<dialog class="picker" id="picker" aria-label="Choose a wallet">
+  <h3>Connect a wallet</h3>
+  <div class="picker-list" id="picker-list"></div>
+  <p class="side-small" id="picker-none" hidden>No wallet found in this browser. Install MetaMask, Rabby or Coinbase Wallet, or open this page in your wallet app's browser.</p>
+  <button class="btn ghost" id="picker-close" type="button">Cancel</button>
+</dialog>
+<script type="module" src="/chat.js"></script>
+<script>
+// The installed app: the shell kept for offline starts (sw.js never sees a message), and an Install entry.
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+(() => {
+  const box = document.getElementById('install');
+  const btn = document.getElementById('install-btn');
+  const note = document.getElementById('install-note');
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (installed) return;
+  let prompt = null;
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; box.hidden = false; });
+  addEventListener('appinstalled', () => { box.hidden = true; });
+  // iPhone and iPad have no install prompt: say how instead.
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) { box.hidden = false; btn.hidden = true; note.textContent = 'Tap Share, then Add to Home Screen. It opens full screen, with the same encryption.'; }
+  btn.addEventListener('click', async () => {
+    if (!prompt) return;
+    prompt.prompt();
+    await prompt.userChoice.catch(() => null);
+    prompt = null;
+    box.hidden = true;
+  });
+})();
+</script>
+</body>
+</html>

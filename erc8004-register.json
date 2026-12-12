@@ -1,0 +1,11 @@
+{
+  "what": "Register Omen in the ERC-8004 Identity Registry on Robinhood Chain: register(agentURI)",
+  "chainId": 4663,
+  "to": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+  "value": "0",
+  "function": "register(string agentURI)",
+  "agentURI": "https://omenagent.com/.well-known/agent-registration.json",
+  "data": "0xf2c298be0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000003968747470733a2f2f6f6d656e6167656e742e636f6d2f2e77656c6c2d6b6e6f776e2f6167656e742d726567697374726174696f6e2e6a736f6e00000000000000",
+  "gasEstimate": 180479,
+  "note": "The signing wallet becomes the owner of Omen's agent NFT. After it is mined, set ERC8004_AGENT_ID in src/worker.ts to the agentId from the Registered event and deploy."
+}

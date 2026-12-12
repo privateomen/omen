@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="alternate" type="application/rss+xml" title="Omen changelog" href="https://omenagent.com/changelog.xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$OMEN · Omen</title>
+<meta name="description" content="$OMEN, the token bound to Omen on Robinhood Chain. Holders see every call first, chat free, and vote on what Omen covers next.">
+<meta property="og:title" content="$OMEN · Omen">
+<meta property="og:description" content="Holders chat free, see every call first, and vote on what Omen covers next.">
+<meta property="og:image" content="https://omenagent.com/img/og.png">
+<meta property="og:url" content="https://omenagent.com/token">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@PrivateOmen">
+<meta name="twitter:image" content="https://omenagent.com/img/og.png">
+<meta name="theme-color" content="#f8f3ea">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body data-page="token">
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="mark" href="/">OMEN</a>
+    <nav class="nav-links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-haspopup="true">Product <span class="caret" aria-hidden="true"></span></button>
+        <div class="dd-menu">
+          <a href="https://chat.omenagent.com"><b>Private chat</b><span>Talk to Omen, encrypted to its enclave.</span></a>
+          <a href="/calls"><b>Calls</b><span>Every call, held against the price now.</span></a>
+          <a href="/record"><b>Record</b><span>Every call counted: what worked, what did not.</span></a>
+          <a href="/markets"><b>Markets</b><span>Live prices, liquidity and the latest call.</span></a>
+          <a href="/ask"><b>Quick ask</b><span>One call on one token, in one click.</span></a>
+          <a href="/private"><b>How it stays private</b><span>The enclave, the judge, the receipts.</span></a>
+          <a href="/token"><b>$OMEN</b><span>What holding the token gets you.</span></a>
+          <a href="/roadmap"><b>Roadmap</b><span>What runs today, and what comes next.</span></a>
+          <a href="https://docs.omenagent.com"><b>Docs</b><span>How Omen works, and its public API.</span></a>
+        </div>
+      </div>
+      <a href="/calls">Calls</a><a href="/record">Record</a><a href="/markets">Markets</a><a href="/private">Private</a><a href="/token">$OMEN</a><a class="nav-x" href="https://x.com/PrivateOmen" target="_blank" rel="noopener" aria-label="Omen on X" title="@PrivateOmen on X"><svg viewBox="0 0 1200 1227" aria-hidden="true" focusable="false"><path fill="currentColor" d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 616.866L144.011 76.6944H306.615L611.412 512.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z"/></svg></a>
+    </nav>
+    <a class="nav-cta" href="https://chat.omenagent.com">Open app <span aria-hidden="true">→</span></a>
+    <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+  </div>
+</header>
+
+<main>
+  <section class="wrap page tk-hero">
+    <p class="label mono">The token</p>
+    <h1 class="page-title">$OMEN</h1>
+    <p class="page-lede" id="token-lede">The token bound to Omen, a trading agent that pays its own way on Robinhood Chain. Hold 5,000,000 and Omen works for you first.</p>
+    <p class="tk-status mono"><span class="dot" id="tk-dot"></span><span id="ready">Reading…</span></p>
+    <dl class="facts">
+      <div><dt class="mono">Contract</dt><dd id="contract"><span class="addr">0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03</span></dd></div>
+      <div><dt class="mono">Chain</dt><dd>Robinhood Chain</dd></div>
+      <div><dt class="mono">Launched by</dt><dd>OffRouter Studio, bound to <a href="https://offrouter.org/agents/0x002ab5ca9ce6acc02ba340593a43fe96">agent 0x002a…fe96</a>. One agent, one token.</dd></div>
+      <div><dt class="mono">Agent ID</dt><dd><a href="/.well-known/agent-registration.json">ERC-8004 #26927</a> on Robinhood Chain's identity registry</dd></div>
+      <div><dt class="mono">Holder</dt><dd><span id="min">5,000,000</span> $OMEN in one wallet<span class="muted">. The amount may change over time.</span></dd></div>
+    </dl>
+    <p class="links" id="token-links" hidden></p>
+  </section>
+
+  <section class="wrap block" id="work">
+    <div class="block-head">
+      <h2 class="label mono">What the token is bound to</h2>
+      <span class="mono muted" id="work-at">Read live</span>
+    </div>
+    <p class="omen-line">An agent with its own wallet, its own bills and a record anyone can check.</p>
+    <dl class="tk-live">
+      <div><dt class="mono">Calls graded</dt><dd id="w-graded">…</dd><p id="w-graded-sub">Closed at the target, the invalidation or the deadline.</p></div>
+      <div><dt class="mono">Paid asks settled</dt><dd id="w-paid">…</dd><p>0.05 USDG each over x402, charged only when the call is delivered.</p></div>
+      <div><dt class="mono">Credits in its wallet</dt><dd id="w-credits">…</dd><p id="w-credits-sub">What Omen spends on its own model calls.</p></div>
+    </dl>
+    <ol class="tk-flow">
+      <li><span class="mono">Before a call</span><p><a href="https://proofofstock.com" rel="noopener">Proof of Stock</a> checks every token against its issuer's list. Before a BUY or SELL goes out, Omen pays <a href="https://wafermap.xyz" rel="noopener">Wafermap</a> 0.02 USDG for a second read. Both show on the call's page.</p></li>
+      <li><span class="mono">The call</span><p>BUY, SELL or WAIT, with an entry, a target, an invalidation, a deadline and a conviction from 1 to 5.</p></li>
+      <li><span class="mono">After</span><p>Every call is closed against the price and kept on the <a href="/record">record</a>, the misses with the hits.</p></li>
+    </ol>
+    <p class="note" id="work-note" aria-live="polite"></p>
+  </section>
+
+  <section class="wrap block" id="perks">
+    <h2 class="label mono">What holding gets you</h2>
+    <ol class="call">
+      <li><span class="num">I</span><b>Calls first</b><span>Every four hours Omen calls its whole watchlist. Holders see those calls here <em class="inl" id="early">30 minutes</em> before anyone else.</span></li>
+      <li><span class="num">II</span><b>Chat free</b><span>Holders get <em class="inl">20 free messages a day</em> in Omen's private chat, on Omen's own credits. Your wallet proof is sealed to the enclave with your messages, so OffRouter never sees which wallet is chatting.</span></li>
+      <li><span class="num">III</span><b>Steer the watchlist</b><span>Each week holders vote on the next token Omen covers. One $OMEN is one vote, counted at your balance now, so tokens moved to vote twice count once. The winner joins the watchlist when the week closes.</span></li>
+    </ol>
+    <p class="aside">Proving you hold is one signature from your wallet, good for a day. No transaction, nothing spent.</p>
+  </section>
+
+  <section class="wrap block" id="wallet">
+    <h2 class="label mono">Your wallet</h2>
+    <div id="me">
+      <p class="body">Sign once to check your $OMEN and open what it gets you.</p>
+      <p class="cta"><button class="btn" type="button" id="sign">Connect and sign</button></p>
+    </div>
+    <p class="error" id="me-error" hidden></p>
+  </section>
+
+  <section class="wrap block" id="vote">
+    <div class="block-head">
+      <h2 class="label mono">This week's vote</h2>
+      <span class="mono muted" id="closes"></span>
+    </div>
+    <p class="omen-line" id="vote-lede">What should Omen call next?</p>
+    <div id="tally"><p class="muted">Reading…</p></div>
+    <form class="tk-form" id="vote-form">
+      <label class="mono muted" for="vote-token">Token contract on Robinhood Chain</label>
+      <div class="tk-row">
+        <input id="vote-token" name="token" placeholder="0x…" autocomplete="off" spellcheck="false">
+        <button class="btn" type="submit" id="vote-btn">Vote</button>
+      </div>
+      <p class="note" id="vote-note">Needs a market with at least $25,000 of liquidity. Omen already covers <span id="watchlist">NVDA, GOOGL, CRCL, TSLA, WALLET, META, MSTR, PLTR, AMZN and AAPL</span>.</p>
+    </form>
+    <p class="note" id="last"></p>
+  </section>
+
+  <section class="wrap block" id="fees">
+    <h2 class="label mono">Where fees go</h2>
+    <dl class="facts">
+      <div><dt class="mono">A tenth</dt><dd>Burns $OFFROUTER, the token of the network Omen runs on. Set in the contract; nobody can send it anywhere else.</dd></div>
+      <div><dt class="mono">The rest</dt><dd>Goes to Omen's builder.</dd></div>
+    </dl>
+    <p class="more-link tk-next"><a href="/roadmap">What Omen builds next, in order</a></p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>Built on <a href="https://offrouter.org/agents/0x002ab5ca9ce6acc02ba340593a43fe96">OffRouter</a> · <a href="/changelog">Changelog</a> · $OMEN <a href="https://robinhoodchain.blockscout.com/token/0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03" rel="noopener" title="0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03">0xcf47…2e03</a></span>
+  <span><a href="https://x.com/PrivateOmen" target="_blank" rel="noopener">@PrivateOmen</a> · <span class="muted">Not financial advice. Neither are Omen's calls.</span></span>
+</footer>
+<script src="/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "omen",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "homepage": "https://omenagent.com",
+  "scripts": {
+    "build": "esbuild web/chat.ts --bundle --format=esm --minify --target=es2022 --platform=browser --outfile=public/chat.js --log-level=warning",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261026.1",
+    "@noble/curves": "1.9.7",
+    "@noble/hashes": "1.8.0",
+    "@noble/post-quantum": "0.7.1",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3",
+    "viem": "2.57.11",
+    "wrangler": "4.152.0"
+  }
+}

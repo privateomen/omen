@@ -1,0 +1,45 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "omen-site",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-10-01",
+  "routes": [
+    { "pattern": "omenagent.com", "custom_domain": true },
+    { "pattern": "www.omenagent.com", "custom_domain": true },
+    { "pattern": "chat.omenagent.com", "custom_domain": true },
+    { "pattern": "docs.omenagent.com", "custom_domain": true }
+  ],
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "drop-trailing-slash" },
+  "d1_databases": [{ "binding": "DB", "database_name": "omen-db", "database_id": "35a040cc-bfa3-41f0-bc77-010244eaab50" }],
+  // A full watchlist scan every four hours, off Omen's own schedule, and a retry
+  // 15 minutes later that runs only if the scan saved nothing (worker.ts, retry),
+  // and every 15 minutes the v2 calls are checked and closed (worker.ts, closeCalls).
+  "triggers": { "crons": ["30 */4 * * *", "45 */4 * * *", "*/15 * * * *"] },
+  // OMEN_KEY (Omen's agent key) is a secret: wrangler secret put OMEN_KEY
+  // Paid asks (x402.ts) settle through Priors, to the builder wallet registered
+  // there. Omen's Priors merchant key is a secret: wrangler secret put FACILITATOR_KEY
+  "vars": {
+    "FACILITATOR_URL": "https://facilitator.priors.trade",
+    "PAY_TO": "0xf7FB02c56521EE477b9Bfb1C8b3A7a68C028E378",
+    // The model Omen runs on. Change it and deploy: within 15 minutes the Worker
+    // switches Omen in Studio with its own OMEN_KEY (worker.ts, syncModel).
+    // Used when OMEN_MODEL_PLAN is empty or has not started yet.
+    "OMEN_MODEL": "gemma-4-31b",
+    // Omen's Studio cap per model call, in dollars. The Worker sets it with OMEN_KEY (worker.ts, syncLimit).
+    // It was $0.02 from when Omen was made; a long scan on deepseek needed about $0.03 a call (11 Dec 2026).
+    "OMEN_MAX_PER_CALL": "0.05",
+    // The bake-off: each model gets two days of scans on Omen, then the next.
+    // The latest entry whose `from` has passed wins (worker.ts, plannedModel).
+    // Switches land at 12:00 UTC so the 12:30 scan is the new model's first.
+    // Compare them at /api/record, v2.bakeoff.
+    "OMEN_MODEL_PLAN": [
+      { "from": "2026-12-08T07:00Z", "model": "deepseek-v4.1-flash" },
+      // glm-5.3 (10 Dec 12:00) dropped: Studio refused every run with model_too_expensive.
+      // Omen's Studio cap is $0.02 per model call, set when it was made. OffRouter prices a call up front
+      // at its full input plus the output allowance, so a long scan on deepseek costs more than that.
+      // gemma-4-31b costs about $0.01 a call at the same size (quotes taken 11 Dec 2026).
+      { "from": "2026-12-11T21:00Z", "model": "gemma-4-31b" },
+    ]
+  },
+  "observability": { "enabled": true }
+}

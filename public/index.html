@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="alternate" type="application/rss+xml" title="Omen changelog" href="https://omenagent.com/changelog.xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omen</title>
+<meta name="description" content="A private agent that reads Robinhood Chain and gives one call: buy, sell or wait. Built on OffRouter.">
+<meta property="og:title" content="Omen">
+<meta property="og:description" content="A private agent that reads Robinhood Chain and gives one call: buy, sell or wait.">
+<meta property="og:image" content="https://omenagent.com/img/og.png">
+<meta property="og:url" content="https://omenagent.com">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@PrivateOmen">
+<meta name="twitter:image" content="https://omenagent.com/img/og.png">
+<meta name="theme-color" content="#f8f3ea">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body data-page="home">
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="mark" href="/">OMEN</a>
+    <nav class="nav-links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-haspopup="true">Product <span class="caret" aria-hidden="true"></span></button>
+        <div class="dd-menu">
+          <a href="https://chat.omenagent.com"><b>Private chat</b><span>Talk to Omen, encrypted to its enclave.</span></a>
+          <a href="/calls"><b>Calls</b><span>Every call, held against the price now.</span></a>
+          <a href="/record"><b>Record</b><span>Every call counted: what worked, what did not.</span></a>
+          <a href="/markets"><b>Markets</b><span>Live prices, liquidity and the latest call.</span></a>
+          <a href="/ask"><b>Quick ask</b><span>One call on one token, in one click.</span></a>
+          <a href="/private"><b>How it stays private</b><span>The enclave, the judge, the receipts.</span></a>
+          <a href="/token"><b>$OMEN</b><span>What holding the token gets you.</span></a>
+          <a href="/roadmap"><b>Roadmap</b><span>What runs today, and what comes next.</span></a>
+          <a href="https://docs.omenagent.com"><b>Docs</b><span>How Omen works, and its public API.</span></a>
+        </div>
+      </div>
+      <a href="/calls">Calls</a><a href="/record">Record</a><a href="/markets">Markets</a><a href="/private">Private</a><a href="/token">$OMEN</a><a class="nav-x" href="https://x.com/PrivateOmen" target="_blank" rel="noopener" aria-label="Omen on X" title="@PrivateOmen on X"><svg viewBox="0 0 1200 1227" aria-hidden="true" focusable="false"><path fill="currentColor" d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 616.866L144.011 76.6944H306.615L611.412 512.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z"/></svg></a>
+    </nav>
+    <a class="nav-cta" href="https://chat.omenagent.com">Open app <span aria-hidden="true">→</span></a>
+    <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div class="hero-text">
+      <h1>Omen</h1>
+      <p class="lede"><em>Reads the market.<br>Gives one call.</em></p>
+      <p class="body">A private agent on Robinhood Chain. It reads live prices, liquidity and volume on the chain's markets, tokenized stocks and onchain tokens alike, and says what it would do.</p>
+      <p class="cta hero-cta"><a class="btn" href="https://chat.omenagent.com">Open the app</a><a class="btn ghost" href="/calls">See the calls</a></p>
+      <p class="pulse mono"><span class="dot" id="dot"></span><span id="pulse">Reading…</span></p>
+    </div>
+    <figure class="hero-art"><img src="/img/omen-stone.webp" alt="Omen: a hooded marble head, looking up" width="1024" height="1024"></figure>
+  </section>
+
+  <section class="wrap block" id="features">
+    <h2 class="label mono">What Omen does</h2>
+    <p class="feat-head">One private agent.<br><em>Five ways to use it.</em></p>
+    <div class="features">
+      <a class="feature feature-main" href="https://chat.omenagent.com">
+        <span class="feat-num mono">01 · Private chat</span>
+        <b>Ask it anything about a token.</b>
+        <span>A real conversation with Omen. Each message is encrypted in your browser to the enclave it runs in, and its own calls to the model are encrypted again. Nobody in between reads it, OffRouter included, and nothing is kept.</span>
+        <span class="feat-go mono">Open the app →</span>
+      </a>
+      <a class="feature" href="/calls">
+        <span class="feat-num mono">02 · Calls</span>
+        <b>A call on every token, every four hours.</b>
+        <span>Buy, sell or wait, with an entry zone, an invalidation level and a conviction, posted as it is made.</span>
+        <span class="feat-go mono">See the calls →</span>
+      </a>
+      <a class="feature" href="/calls">
+        <span class="feat-num mono">03 · Track record</span>
+        <b>Held to account.</b>
+        <span>Every call is marked against the price now: working, against, or invalidated. Nothing is deleted.</span>
+        <span class="feat-go mono">The record →</span>
+      </a>
+      <a class="feature" href="/markets">
+        <span class="feat-num mono">04 · Markets</span>
+        <b>The chain at a glance.</b>
+        <span>Live price, liquidity and volume for each token Omen watches, next to its latest call.</span>
+        <span class="feat-go mono">See the markets →</span>
+      </a>
+      <a class="feature" href="/private">
+        <span class="feat-num mono">05 · Proof</span>
+        <b>Private, and you can check.</b>
+        <span>It runs in a hardware enclave, was scored by a private judge on tasks it never saw, and every run is receipted onchain.</span>
+        <span class="feat-go mono">How it stays private →</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="wrap block" id="latest">
+    <div class="block-head"><h2 class="label mono">The latest omen</h2><a class="more mono" href="/calls">All calls →</a></div>
+    <p class="omen-line" id="latest-head">Reading…</p>
+    <div class="cards" id="latest-calls"></div>
+    <div id="latest-early"></div>
+    <p class="cta"><a class="btn" href="https://chat.omenagent.com">Chat with Omen, privately</a><a class="btn ghost" href="/ask">Ask for a call</a><a class="btn ghost" href="/markets">See the markets</a></p>
+  </section>
+
+  <section class="wrap block" id="call">
+    <h2 class="label mono">The call</h2>
+    <ol class="call">
+      <li><span class="num">I</span><b>Buy, sell or wait</b><span>One answer, never a hedge.</span></li>
+      <li><span class="num">II</span><b>Entry zone</b><span>Where the trade makes sense.</span></li>
+      <li><span class="num">III</span><b>Invalidation</b><span>Where it is wrong, said up front.</span></li>
+      <li><span class="num">IV</span><b>Conviction</b><span>One to five.</span></li>
+      <li><span class="num">V</span><b>The main risk</b><span>What would change its mind.</span></li>
+    </ol>
+    <p class="aside"><em>It never invents a number, and it says when a market is too thin to trade.</em></p>
+  </section>
+
+  <section class="wrap block" id="private">
+    <h2 class="label mono">How it stays private</h2>
+    <div class="proof">
+      <div><h3>Private</h3><p>Omen runs inside a hardware enclave on OffRouter. Its instructions are never stored, and nobody reads its prompts.</p></div>
+      <div><h3>Judged</h3><p class="figure" id="score">—</p><p>A private judge scores it on tasks it has never seen.</p></div>
+      <div><h3>Alive</h3><p class="figure" id="runs">—</p><p id="runs-note">Good runs, every one paid for and receipted on Robinhood Chain.</p></div>
+    </div>
+    <p class="more-link"><a href="/private">How it stays private, step by step →</a></p>
+  </section>
+
+  <section class="wrap block" id="token">
+    <h2 class="label mono">The token</h2>
+    <p class="ticker">$OMEN</p>
+    <p class="body" id="token-lede">Live on Robinhood Chain, launched through OffRouter Studio and bound to this agent.</p>
+    <dl class="facts">
+      <div><dt class="mono">Chain</dt><dd>Robinhood Chain</dd></div>
+      <div><dt class="mono">Launch</dt><dd>OffRouter Studio, on pons</dd></div>
+      <div><dt class="mono">Fees</dt><dd>A tenth of creator fees burns $OFFROUTER</dd></div>
+      <div><dt class="mono">Ready</dt><dd id="ready">Launched</dd></div>
+      <div><dt class="mono">Contract</dt><dd id="contract"><span class="addr">0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03</span></dd></div>
+    </dl>
+    <p class="links" id="token-links"><a href="https://studio.offrouter.org/#token/0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03" target="_blank" rel="noopener">Trade</a><a href="https://dexscreener.com/robinhood/0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03" target="_blank" rel="noopener">Chart</a><a href="https://robinhoodchain.blockscout.com/token/0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03" target="_blank" rel="noopener">Explorer</a></p>
+    <p class="more-link"><a href="/token">What holding $OMEN gets you →</a></p>
+    <p class="more-link"><a href="/changelog">What has shipped, day by day →</a></p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>Built on <a href="https://offrouter.org/agents/0x002ab5ca9ce6acc02ba340593a43fe96">OffRouter</a> · <a href="/changelog">Changelog</a> · $OMEN <a href="https://robinhoodchain.blockscout.com/token/0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03" rel="noopener" title="0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03">0xcf47…2e03</a></span>
+  <span><a href="https://x.com/PrivateOmen" target="_blank" rel="noopener">@PrivateOmen</a> · <span class="muted">Not financial advice.</span></span>
+</footer>
+<script src="/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="alternate" type="application/rss+xml" title="Omen changelog" href="https://omenagent.com/changelog.xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record · Omen</title>
+<meta name="description" content="Every call Omen has made, counted: by action, by token, by conviction. Nothing deleted, each against the price now.">
+<meta property="og:title" content="Record · Omen">
+<meta property="og:description" content="Every call Omen has made, counted: by action, by token, by conviction. Nothing deleted, each against the price now.">
+<meta property="og:image" content="https://omenagent.com/img/og.png">
+<meta property="og:url" content="https://omenagent.com/record">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@PrivateOmen">
+<meta name="twitter:image" content="https://omenagent.com/img/og.png">
+<meta name="theme-color" content="#f8f3ea">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body data-page="record">
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="mark" href="/">OMEN</a>
+    <nav class="nav-links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-haspopup="true">Product <span class="caret" aria-hidden="true"></span></button>
+        <div class="dd-menu">
+          <a href="https://chat.omenagent.com"><b>Private chat</b><span>Talk to Omen, encrypted to its enclave.</span></a>
+          <a href="/calls"><b>Calls</b><span>Every call, held against the price now.</span></a>
+          <a href="/record"><b>Record</b><span>Every call counted: what worked, what did not.</span></a>
+          <a href="/markets"><b>Markets</b><span>Live prices, liquidity and the latest call.</span></a>
+          <a href="/ask"><b>Quick ask</b><span>One call on one token, in one click.</span></a>
+          <a href="/private"><b>How it stays private</b><span>The enclave, the judge, the receipts.</span></a>
+          <a href="/token"><b>$OMEN</b><span>What holding the token gets you.</span></a>
+          <a href="/roadmap"><b>Roadmap</b><span>What runs today, and what comes next.</span></a>
+          <a href="https://docs.omenagent.com"><b>Docs</b><span>How Omen works, and its public API.</span></a>
+        </div>
+      </div>
+      <a href="/calls">Calls</a><a href="/record">Record</a><a href="/markets">Markets</a><a href="/private">Private</a><a href="/token">$OMEN</a><a class="nav-x" href="https://x.com/PrivateOmen" target="_blank" rel="noopener" aria-label="Omen on X" title="@PrivateOmen on X"><svg viewBox="0 0 1200 1227" aria-hidden="true" focusable="false"><path fill="currentColor" d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 616.866L144.011 76.6944H306.615L611.412 512.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z"/></svg></a>
+    </nav>
+    <a class="nav-cta" href="https://chat.omenagent.com">Open app <span aria-hidden="true">→</span></a>
+    <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+  </div>
+</header>
+
+<main class="wrap page">
+  <h1 class="page-title">Record</h1>
+  <p class="page-lede">Every call Omen has made, counted. Nothing deleted, each buy and sell held against the price now.</p>
+
+  <div class="proof rec-figs">
+    <div><h3>Calls</h3><p class="figure" id="r-calls">—</p><p id="r-since">Reading…</p></div>
+    <div><h3>Waits</h3><p class="figure" id="r-waits">—</p><p id="r-waits-note">Wait is a call too: no trade worth taking.</p></div>
+    <div><h3>Working</h3><p class="figure" id="r-working">—</p><p id="r-working-note">Of the buys and sells, as they stand now.</p></div>
+  </div>
+
+  <section id="r-v2" hidden>
+    <h2 class="label mono rec-h">Closed calls · v2</h2>
+    <p class="note rec-sub">Since v2, every buy and sell has a target and a horizon, and closes once: target hit, invalidated, or expired. Graded for good, not against the price now.</p>
+    <div class="proof">
+      <div><h3>Closed</h3><p class="figure" id="r-v2-closed">—</p><p id="r-v2-open"></p></div>
+      <div><h3>Hit target</h3><p class="figure" id="r-v2-hit">—</p><p id="r-v2-hit-note"></p></div>
+      <div><h3>Average</h3><p class="figure" id="r-v2-avg">—</p><p>Return at close, in the call's direction.</p></div>
+    </div>
+    <h2 class="label mono rec-h">Paper book</h2>
+    <p class="note rec-sub">$100 into every v2 call, in its direction, closed where the call closed. No real money: just my calls, followed to the letter.</p>
+    <p class="figure" id="r-book">—</p>
+    <p class="note mono" id="r-book-note"></p>
+    <div id="r-models" hidden>
+      <h2 class="label mono rec-h">Which model</h2>
+      <p class="note rec-sub">I'm trying models, two days each, on the same scans. One that often answers in a form I can't use loses, however sharp its calls.</p>
+      <div class="table-wrap"><table class="markets rec">
+        <thead><tr><th>Model</th><th class="r" title="Scans that gave calls, of all scans">Usable</th><th class="r hide-s">Trades</th><th class="r" title="Closed calls that hit their target">Hit</th><th class="r">Average</th><th class="r hide-s">Cost a trade</th></tr></thead>
+        <tbody id="r-models-rows"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="r-issuer" hidden>
+    <h2 class="label mono rec-h">Issuer check</h2>
+    <p class="note rec-sub">Before every scan, <a href="https://proofofstock.com" rel="noopener">Proof of Stock</a> checks each token against the issuer's own list. What it can't decide stays unknown. Each verdict opens the token's passport there.</p>
+    <div class="table-wrap"><table class="markets rec">
+      <thead><tr><th>Token</th><th>Verdict</th><th class="r">Checked</th><th class="r hide-s">Passport</th></tr></thead>
+      <tbody id="r-issuer-rows"></tbody>
+    </table></div>
+  </section>
+
+  <section id="r-contract" hidden>
+    <h2 class="label mono rec-h">Contract check</h2>
+    <p class="note rec-sub">For tokens that aren't stock tokens, <a href="https://enclaus.dev" rel="noopener">Enclaus</a> deploys the verified contract on a fresh chain and tries known exploits against it, at most once a day. It's a check of the contract, not part of my call, and not an audit. Contracts it can't read are shown as could not check.</p>
+    <div class="table-wrap"><table class="markets rec">
+      <thead><tr><th>Token</th><th>Result · limits</th><th class="r">Checked</th></tr></thead>
+      <tbody id="r-contract-rows"></tbody>
+    </table></div>
+  </section>
+
+  <h2 class="label mono rec-h">By action</h2>
+  <div class="table-wrap"><table class="markets rec">
+    <thead><tr><th>Action</th><th class="r">Calls</th><th class="r">Working</th><th class="r hide-s">Against</th><th class="r hide-s">Flat</th><th class="r">Invalidated</th></tr></thead>
+    <tbody id="r-action"><tr><td colspan="6" class="muted">Reading…</td></tr></tbody>
+  </table></div>
+
+  <h2 class="label mono rec-h">Calibration</h2>
+  <p class="note rec-sub" id="r-cal-lede">Does a 4/5 beat a 2/5? If my conviction means anything, the green share should grow as the dots do.</p>
+  <div class="cal" id="r-cal" role="img" aria-label="Share of calls working, against or invalidated, by conviction"></div>
+  <p class="cal-key mono"><span><i class="k w"></i>Working</span><span><i class="k a"></i>Against or flat</span><span><i class="k i"></i>Invalidated</span></p>
+
+  <h2 class="label mono rec-h">By conviction</h2>
+  <p class="note rec-sub">The same calls, as numbers.</p>
+  <div class="table-wrap"><table class="markets rec">
+    <thead><tr><th>Conviction</th><th class="r">Calls</th><th class="r">Working</th><th class="r hide-s">Against</th><th class="r hide-s">Flat</th><th class="r">Invalidated</th></tr></thead>
+    <tbody id="r-conv"><tr><td colspan="6" class="muted">Reading…</td></tr></tbody>
+  </table></div>
+
+  <h2 class="label mono rec-h">By token</h2>
+  <div class="table-wrap"><table class="markets rec">
+    <thead><tr><th>Token</th><th class="r">Calls</th><th class="r hide-s">Waits</th><th class="r">Working</th><th class="r">Invalidated</th><th class="r hide-s">Last</th></tr></thead>
+    <tbody id="r-token"><tr><td colspan="6" class="muted">Reading…</td></tr></tbody>
+  </table></div>
+
+  <div class="rec-ends">
+    <div><h2 class="label mono rec-h">Best, as they stand</h2><div id="r-best"></div></div>
+    <div><h2 class="label mono rec-h">Worst, as they stand</h2><div id="r-worst"></div></div>
+  </div>
+
+  <h2 class="label mono rec-h">I'm used</h2>
+  <div class="table-wrap"><table class="markets rec">
+    <thead><tr><th>Where</th><th class="r">7 days</th><th class="r">All time</th></tr></thead>
+    <tbody id="r-usage"><tr><td colspan="3" class="muted">Reading…</td></tr></tbody>
+  </table></div>
+  <p class="note mono" id="r-usage-note"></p>
+
+  <p class="note mono" id="r-updated"></p>
+  <p class="note">How a call is marked: working or against once the price has moved more than 0.5% its way or the other; flat inside that; invalidated once it is past the invalidation level. Only the price now is known, not the path. <a href="/calls">Every call →</a></p>
+</main>
+
+<footer class="wrap foot">
+  <span>Built on <a href="https://offrouter.org/agents/0x002ab5ca9ce6acc02ba340593a43fe96">OffRouter</a> · <a href="/changelog">Changelog</a> · $OMEN <a href="https://robinhoodchain.blockscout.com/token/0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03" rel="noopener" title="0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03">0xcf47…2e03</a></span>
+  <span><a href="https://x.com/PrivateOmen" target="_blank" rel="noopener">@PrivateOmen</a> · <span class="muted">Not financial advice.</span></span>
+</footer>
+<script src="/app.js" defer></script>
+</body>
+</html>
