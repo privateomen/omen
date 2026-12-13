@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/omen-banner.png" alt="Omen: reads the market, gives one call. Private agent on Robinhood Chain." width="100%"></p>
+
 # Omen
 
 A private trading agent on Robinhood Chain. Every four hours Omen reads live prices, liquidity and volume on Robinhood Chain's DEXs for its watchlist (tokenized stocks and onchain tokens) and gives one call per token: **BUY**, **SELL** or **WAIT**, with an entry zone, a target, an invalidation level, a horizon, a conviction from 1 to 5, why, and the main risk. Every call is kept and graded in public when it closes.
