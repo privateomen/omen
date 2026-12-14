@@ -152,3 +152,22 @@ export async function settle(f: Facilitator, payment: Record<string, any>, ours:
 
 /** Value for the PAYMENT-RESPONSE header. */
 export const paymentResponse = (tx: string, payer: string) => b64(JSON.stringify({ success: true, transaction: tx, network: NETWORK, payer }));
+
+/** What makes a payment one payment: its payer and its EIP-3009 nonce. Null when either is missing. */
+export function paymentId(p: Record<string, any>): string | null {
+  const a = p.payload?.authorization ?? {};
+  const from = String(a.from ?? '').toLowerCase();
+  const nonce = String(a.nonce ?? '').toLowerCase();
+  return /^0x[0-9a-f]{40}$/.test(from) && /^0x[0-9a-f]{64}$/.test(nonce) ? `${from}:${nonce}` : null;
+}
+
+/** Take a payment for one ask. False when another request already has it. */
+export async function claimPayment(db: D1Database, id: string, at: number): Promise<boolean> {
+  const r = await db.prepare('INSERT OR IGNORE INTO payment_claims (id, at) VALUES (?, ?)').bind(id, at).run();
+  return r.meta.changes === 1;
+}
+
+/** Give it back, when no call was delivered for it. */
+export async function releasePayment(db: D1Database, id: string): Promise<void> {
+  await db.prepare('DELETE FROM payment_claims WHERE id = ?').bind(id).run().catch((e) => console.error('[x402] release', e));
+}

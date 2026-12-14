@@ -34,8 +34,9 @@ import { HOLDER_MIN, RPC, balances, holderMessage, readProof, useRpc } from './h
 import { CORS as A2A_CORS, agentCard, serveA2A } from './a2a';
 import { MCP_VERSIONS, serveMcp, type McpTool } from './mcp';
 import { briefing, shares, type PastCall } from './v2';
+import { tokyoView, tradeTokyo } from './tokyo';
 import { body as callBody, description as callDescription, heldBody, page as callPage, title as callTitle, type SharedCall } from './share';
-import { NETWORK, PRICE_USD, facilitators, forUs, paymentRequired, paymentResponse, readPayment, settle, terms, verify } from './x402';
+import { NETWORK, PRICE_USD, facilitators, forUs, paymentRequired, paymentResponse, readPayment, settle, terms, verify, claimPayment, paymentId, releasePayment } from './x402';
 import { changelogMain, changelogRss } from './changelog';
 import { ENCLAUS_DAILY_CHECKS, enclausKeyCheck, contractCheckFor, latestContractChecks, refreshContracts } from './enclaus';
 import { OCTIO_DAILY_CALLS, octioKeyCheck, checkFor, checkLine, latestChecks, octioLines, saveChecks, verifyTokens, type TokenCheck } from './checks';
@@ -64,6 +65,8 @@ interface Env {
   ENCLAUS_KEY?: string;
   /** Omen's own payer wallet for Wafermap checks (secret, wrangler secret put WAFERMAP_PAYER_KEY; wafermap.ts). Unset = no checks. */
   WAFERMAP_PAYER_KEY?: string;
+  /** Omen's identity wallet, the agentWallet of ERC-8004 agent 26927, for signing in to Tokyo Futuro's Paper Exchange (tokyo.ts; tools/setup-tokyo-wallet.sh). Holds no funds. Unset = no paper trades. */
+  TOKYO_KEY?: string;
 }
 
 /** How long holders have a scan's calls before they are public. */
@@ -891,6 +894,21 @@ async function closeCalls(env: Env): Promise<void> {
   if (shut.length) await env.DB.batch(shut);
 }
 
+/** Omen's open scan calls, traded on Tokyo Futuro's Paper Exchange (tokyo.ts). The last outcome is kept in state tokyo_last. */
+async function tokyo(env: Env): Promise<void> {
+  if (!env.TOKYO_KEY) return;
+  const out = await tradeTokyo({
+    db: env.DB,
+    key: env.TOKYO_KEY,
+    state: { get: (k) => getState(env, k), set: (k, v) => setState(env, k, v) },
+    marketOpen: async () => (await shares(['NVDA']).catch(() => null))?.get('NVDA')?.open ?? null,
+    waferOk: async (id) => !!(await waferCheckFor(env.DB, id))?.ok,
+    now: now(),
+  }).catch((e) => `error: ${e instanceof Error ? e.message : e}`);
+  if (out !== 'market closed') console.log(`[tokyo] ${out}`);
+  if (out !== 'market closed' && out !== 'nothing to do') await setState(env, 'tokyo_last', `${new Date().toISOString().slice(0, 16)}Z ${out}`.slice(0, 1000)).catch(() => {});
+}
+
 // ---- Ask ----
 
 async function visitor(req: Request): Promise<string> {
@@ -1109,9 +1127,22 @@ async function paidAsk(req: Request, env: Env, ctx: ExecutionContext, symbol: un
   if (wrong) return paymentRequired(to, 'payment_invalid', `${wrong} Nothing was charged.`);
   const checked = await verify(facilitators(env.FACILITATOR_URL, env.FACILITATOR_KEY), payment, ours);
   if (!checked.ok) return paymentRequired(to, 'payment_invalid', `The payment did not check out (${checked.reason}). Nothing was charged.`);
-  const asked = await startAsk(req, env, ctx, symbol, true, stream ? undefined : PAID_TASK_MS);
+  // One payment, one call: a second request with the same authorization stops here.
+  const id = paymentId(payment);
+  if (!id) return paymentRequired(to, 'payment_invalid', 'The payment has no readable payer or nonce. Nothing was charged.');
+  if (!(await claimPayment(env.DB, id, now()))) return paymentRequired(to, 'payment_used', 'This payment is already in use for another ask. Sign a new one.');
+  let asked: Asked;
+  try {
+    asked = await startAsk(req, env, ctx, symbol, true, stream ? undefined : PAID_TASK_MS);
+  } catch (e) {
+    await releasePayment(env.DB, id);
+    throw e;
+  }
   const charge = async (l: Answer): Promise<Answer> => {
-    if (!l.call) return { ...l, payment: { charged: 0, reason: 'no call delivered' } };
+    if (!l.call) {
+      await releasePayment(env.DB, id);
+      return { ...l, payment: { charged: 0, reason: 'no call delivered' } };
+    }
     const s = await settle(checked.via, payment, ours, stream ? undefined : PAID_SETTLE_MS);
     if (!s.ok) {
       console.error(`[x402] settle failed: ${s.reason}`);
@@ -1568,6 +1599,7 @@ export default {
       // API reads from outside the site (the site's own pages fetch with sec-fetch-site: same-origin).
       if (req.method === 'GET' && req.headers.get('sec-fetch-site') !== 'same-origin' && url.pathname !== '/api/usage') track(env, ctx, 'api');
       if (req.method === 'GET' && url.pathname === '/api/usage') return await cached(req, ctx, 60, () => usageView(env));
+      if (req.method === 'GET' && url.pathname === '/api/tokyo') return await cached(req, ctx, 60, async () => json(await tokyoView(env.DB, await getState(env, 'tokyo_identity'), now())));
       if (req.method === 'GET' && url.pathname === '/api/health') return await cached(req, ctx, 60, () => health(env));
       if (req.method === 'GET' && url.pathname === '/api/omen') return await cached(req, ctx, 60, standing);
       if (req.method === 'GET' && url.pathname === '/api/markets') {
@@ -1635,7 +1667,8 @@ export default {
         }
         await refreshContracts(env.DB, env.ENCLAUS_KEY, issuer, now(), take);
       })().catch((e) => console.error('[enclaus]', e)));
-      return ctx.waitUntil(closeCalls(env).catch((e) => console.error('[close]', e)));
+      // Calls close first, so a closed call's paper position on Tokyo closes in the same tick.
+      return ctx.waitUntil(closeCalls(env).catch((e) => console.error('[close]', e)).then(() => tokyo(env)));
     }
     // A closed week's winner joins first, so this very scan calls it.
     ctx.waitUntil(promote(env).catch((e) => console.error('[promote]', e)).then(() => scan(env)));
