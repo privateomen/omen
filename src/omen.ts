@@ -110,7 +110,7 @@ export async function runTask(key: string, task: string, timeoutMs = TASK_TIMEOU
 /** "1.57M", "$40,629", "305K" → a number. */
 export function amount(s: string | undefined): number | null {
   if (!s) return null;
-  const m = s.replace(/[$,\s]/g, '').match(/^(-?[\d.]+)([KMB])?$/i);
+  const m = s.replace(/[$,\s]/g, '').match(/^([+-]?[\d.]+)([KMB])?$/i);
   if (!m) return null;
   const n = parseFloat(m[1]);
   if (!Number.isFinite(n)) return null;
