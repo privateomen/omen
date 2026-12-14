@@ -33,8 +33,9 @@ import { WAFERMAP_DAILY_CHECKS, buyCheck, saveWaferChecks, waferCheckFor, type W
 import { HOLDER_MIN, RPC, balances, holderMessage, readProof, useRpc } from './holder';
 import { CORS as A2A_CORS, agentCard, serveA2A } from './a2a';
 import { MCP_VERSIONS, serveMcp, type McpTool } from './mcp';
+import { joinAnswers, parts, runParts } from './scan';
 import { briefing, shares, type PastCall } from './v2';
-import { tokyoView, tradeTokyo } from './tokyo';
+import { TOKYO_STOCKS, tokyoView, tradeTokyo } from './tokyo';
 import { body as callBody, description as callDescription, heldBody, page as callPage, title as callTitle, type SharedCall } from './share';
 import { NETWORK, PRICE_USD, facilitators, forUs, paymentRequired, paymentResponse, readPayment, settle, terms, verify, claimPayment, paymentId, releasePayment } from './x402';
 import { changelogMain, changelogRss } from './changelog';
@@ -633,52 +634,60 @@ async function logScan(env: Env, model: string | null, code: string | null, call
     .catch((e) => console.error('[scan] log', e));
 }
 
-async function scan(env: Env): Promise<void> {
+/** `only`: the tokens to call, when not the whole watchlist. */
+async function scan(env: Env, only?: string[]): Promise<void> {
   if (!env.OMEN_KEY) return;
-  const { list } = await watchlist(env);
+  const { list: all } = await watchlist(env);
+  const list: Watchlist = only ? Object.fromEntries(Object.entries(all).filter(([s]) => only.includes(s))) : all;
   const model = ((await studioCard().catch(() => null))?.model as string | undefined) ?? null;
   // Every token checked against its issuer's list first (Proof of Stock), kept for the call pages.
   const checks = await verifyTokens(list, now());
   await saveChecks(env.DB, checks);
-  const data = dataLines((await markets(env, list).catch(() => null))?.markets ?? []);
-  const full = scanTask(list, await brief(env, list, undefined, checks, false, TASK_MAX - scanTask(list, '', data).length - 2), data);
+  const rows = (await markets(env, list).catch(() => null))?.markets ?? [];
   // A full task Studio refused on cost in the last day goes straight to lean: each refusal costs 0.01 USDG and counts
   // as a failed run, which keeps paid asks resting (paidReady). The full task is tried again after a day.
-  const refusedAt = Number((await getState(env, 'scan_full_refused_at')) ?? 0);
-  const goLean = now() - refusedAt < 86_400;
-  let r: TaskResult = goLean ? { ok: false, code: 'model_too_expensive', spent: null } : await runTask(env.OMEN_KEY, full);
-  if (!goLean && !r.ok && r.code === 'model_too_expensive') await setState(env, 'scan_full_refused_at', String(now())).catch(() => {});
-  // invalid_task: Studio refuses a long task before running it (9 Dec 2026), so the retry costs nothing.
-  // model_too_expensive at step 1: one model call's worst case (all its input plus its output budget) is over Omen's
-  // max_per_call in Studio (0.02 USDG), and the full brief tips the scan's first call over it while shorter asks and
-  // Studio's own scheduled runs pass (11 Dec 2026). The lean task drops the outside data; the refusal costs 0.01 USDG.
-  // no_action at step 1: gemma-4-31b gave no usable answer to the full scan task while its short scheduled runs passed
-  // (11 Dec 2026, 23:29 UTC), so the shorter lean task gets one go too.
-  if (!r.ok && (r.code === 'invalid_task' || r.code === 'model_too_expensive' || r.code === 'no_action')) {
-    const first = goLean ? 'lean_only' : r.code;
-    const lean = scanTask(list, await brief(env, list, undefined, checks, true), data);
-    r = await runTask(env.OMEN_KEY, lean);
-    await setState(env, 'scan_task_len', `${new Date().toISOString().slice(0, 16)}Z ${first} full=${full.length} lean=${lean.length} lean_ok=${r.ok}${r.ok ? '' : ` lean_error=${r.code}`}`).catch(() => {});
-  }
-  if (!r.ok) {
-    console.error(`[scan] ${r.code}`);
-    await setState(env, 'scan_last_error', `${r.code} at ${new Date().toISOString().slice(0, 16)}Z`).catch(() => {});
-    await logScan(env, model, r.code, 0, r.spent);
+  const startLean = now() - Number((await getState(env, 'scan_full_refused_at')) ?? 0) < 86_400;
+  // In parts, each with its own retries (scan.ts). The lean task drops the outside data.
+  const groups = parts(list);
+  const r = await runParts(
+    groups.map((sub) => {
+      const data = dataLines(rows.filter((m) => sub[m.symbol]));
+      const mine = checks.filter((c) => sub[c.symbol]);
+      return {
+        startLean,
+        full: async () => scanTask(sub, await brief(env, sub, undefined, mine, false, TASK_MAX - scanTask(sub, '', data).length - 2), data),
+        lean: async () => scanTask(sub, await brief(env, sub, undefined, mine, true), data),
+      };
+    }),
+    (task) => runTask(env.OMEN_KEY!, task),
+    {
+      sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
+      clock: () => Date.now(),
+      onFail: (code, lean) => (code === 'model_too_expensive' && !lean ? setState(env, 'scan_full_refused_at', String(now())).catch(() => {}) : undefined),
+    },
+  );
+  await setState(env, 'scan_parts', `${new Date().toISOString().slice(0, 16)}Z ${r.answers.length}/${groups.length} parts in ${r.tries} tries${r.codes.length ? `, failed: ${r.codes.join(', ')}` : ''}`).catch(() => {});
+  if (!r.answers.length) {
+    const code = r.codes[0] ?? 'no_answer';
+    console.error(`[scan] ${code}`);
+    await setState(env, 'scan_last_error', `${code} at ${new Date().toISOString().slice(0, 16)}Z`).catch(() => {});
+    await logScan(env, model, code, 0, r.spent);
     return fuelCheck(env);
   }
-  const saved = await save(env, 'scan', r.answer, r.run_at);
-  await logScan(env, model, saved.length ? null : 'unreadable', saved.length, r.spent);
+  const answer = joinAnswers(r.answers);
+  const saved = await save(env, 'scan', answer, r.run_at);
+  await logScan(env, model, saved.length ? (r.codes.length ? `partial_${r.codes[0]}` : null) : 'unreadable', saved.length, r.spent);
   // An answer with no call the parser can read is a format change to catch, not a quiet scan.
   if (!saved.length) {
-    console.error(`[scan] no readable calls in a ${r.answer.length}-char answer: ${r.answer.slice(0, 300)}`);
+    console.error(`[scan] no readable calls in a ${answer.length}-char answer: ${answer.slice(0, 300)}`);
     // Kept so the cause can be read later from D1 (state scan_last_answer); the logs do not last.
-    await setState(env, 'scan_last_answer', `${new Date().toISOString().slice(0, 16)}Z ${r.answer.slice(0, 500)}`).catch(() => {});
-    await setState(env, 'scan_last_error', `unreadable answer (${r.answer.length} chars) at ${new Date().toISOString().slice(0, 16)}Z`).catch(() => {});
+    await setState(env, 'scan_last_answer', `${new Date().toISOString().slice(0, 16)}Z ${answer.slice(0, 500)}`).catch(() => {});
+    await setState(env, 'scan_last_error', `unreadable answer (${answer.length} chars) at ${new Date().toISOString().slice(0, 16)}Z`).catch(() => {});
   } else {
     console.log(`[scan] ${saved.length} calls`);
     // Fewer calls than tokens: keep the answer too, to see which were skipped or misread.
     const n = Object.keys(list).length;
-    if (saved.length < n) await setState(env, 'scan_last_answer', `${new Date().toISOString().slice(0, 16)}Z ${saved.length}/${n} calls. ${r.answer.slice(0, 3000)}`).catch(() => {});
+    if (saved.length < n) await setState(env, 'scan_last_answer', `${new Date().toISOString().slice(0, 16)}Z ${saved.length}/${n} calls. ${answer.slice(0, 3000)}`).catch(() => {});
   }
   await fuelCheck(env);
   await syncChats(env).catch((e) => console.error('[usage] chats', e));
@@ -830,7 +839,8 @@ async function studioLimits(env: Env): Promise<Record<string, unknown> | null> {
 }
 
 /** The retry cron, 15 minutes after each scan's (wrangler.jsonc). */
-const RETRY_CRON = '45 */4 * * *';
+/** The scan's own cron. Any other one but GRADE_CRON only fills in what the last scan missed (the retry, 15 minutes later). */
+const SCAN_CRON = '30 */4 * * *';
 
 /**
  * Run the scan again if this slot's saved no calls: Studio fails now and then
@@ -840,16 +850,23 @@ const RETRY_CRON = '45 */4 * * *';
  */
 async function retry(env: Env): Promise<void> {
   const lastScan = async () => (await env.DB.prepare(`SELECT MAX(at) AS at FROM calls WHERE source = 'scan'`).first<{ at: number | null }>())?.at ?? 0;
-  if ((await lastScan()) > now() - 30 * 60) return slotDone(env, true);
+  // The tokens this slot has no call on yet: all of them when the scan failed, some when a part of it did.
+  const missing = async () => {
+    const { results } = await env.DB.prepare(`SELECT DISTINCT symbol FROM calls WHERE source = 'scan' AND at > ?`).bind(now() - 30 * 60).all<{ symbol: string }>();
+    const got = new Set(results.map((c) => c.symbol));
+    return Object.keys((await watchlist(env)).list).filter((s) => !got.has(s));
+  };
+  if (!(await missing()).length) return slotDone(env, true);
   // Studio refusing on cost (model_too_expensive) does not clear in 15 minutes, and each refusal still costs 0.01 USDG
   // that counts against the same spend (seen 10 Dec 2026, 20:30 and 20:45): wait for the next slot instead.
   if ((await getState(env, 'scan_last_error'))?.startsWith('model_too_expensive')) {
     console.warn('[scan] the scan saved no calls: Studio refused on cost, no retry');
-    return slotDone(env, false);
+    return slotDone(env, (await lastScan()) > now() - 30 * 60);
   }
-  console.warn('[scan] the scan saved no calls: trying again');
   await promote(env).catch((e) => console.error('[promote]', e));
-  await scan(env);
+  const left = await missing();
+  console.warn(`[scan] no call yet on ${left.join(', ')}: trying again`);
+  await scan(env, left);
   // The slot is judged here, once the retry has had its go.
   await slotDone(env, (await lastScan()) > now() - 30 * 60);
 }
@@ -897,11 +914,14 @@ async function closeCalls(env: Env): Promise<void> {
 /** Omen's open scan calls, traded on Tokyo Futuro's Paper Exchange (tokyo.ts). The last outcome is kept in state tokyo_last. */
 async function tokyo(env: Env): Promise<void> {
   if (!env.TOKYO_KEY) return;
+  let read: ReturnType<typeof shares> | null = null;
+  const quotes = () => (read ??= shares(TOKYO_STOCKS));
   const out = await tradeTokyo({
     db: env.DB,
     key: env.TOKYO_KEY,
     state: { get: (k) => getState(env, k), set: (k, v) => setState(env, k, v) },
-    marketOpen: async () => (await shares(['NVDA']).catch(() => null))?.get('NVDA')?.open ?? null,
+    marketOpen: async () => [...((await quotes().catch(() => null))?.values() ?? [])][0]?.open ?? null,
+    sharePrice: async (s) => (await quotes().catch(() => null))?.get(s)?.price ?? null,
     waferOk: async (id) => !!(await waferCheckFor(env.DB, id))?.ok,
     now: now(),
   }).catch((e) => `error: ${e instanceof Error ? e.message : e}`);
@@ -1641,7 +1661,6 @@ export default {
 
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     useRpc(env.ROBINHOOD_RPC_URL);
-    if (event.cron === RETRY_CRON) return ctx.waitUntil(retry(env).catch((e) => console.error('[retry]', e)));
     if (event.cron === GRADE_CRON) {
       ctx.waitUntil(syncModel(env).catch((e) => console.error('[model]', e)));
       ctx.waitUntil(syncLimit(env).catch((e) => console.error('[limit]', e)));
@@ -1670,6 +1689,7 @@ export default {
       // Calls close first, so a closed call's paper position on Tokyo closes in the same tick.
       return ctx.waitUntil(closeCalls(env).catch((e) => console.error('[close]', e)).then(() => tokyo(env)));
     }
+    if (event.cron !== SCAN_CRON) return ctx.waitUntil(retry(env).catch((e) => console.error('[retry]', e)));
     // A closed week's winner joins first, so this very scan calls it.
     ctx.waitUntil(promote(env).catch((e) => console.error('[promote]', e)).then(() => scan(env)));
   },

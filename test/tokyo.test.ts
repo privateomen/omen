@@ -7,17 +7,19 @@ const NOW = Date.UTC(2026, 11, 16, 15) / 1000; // a Wednesday
 let db: D1Database;
 let sent: any[];
 let refuse: boolean;
+let price: number | null;
 const state = new Map<string, string>();
 
 const run = (open: boolean | null = true, now = NOW) =>
-  tradeTokyo({ db, key: generatePrivateKey(), state: { get: async (k) => state.get(k) ?? null, set: async (k, v) => void state.set(k, v) }, marketOpen: async () => open, waferOk: async () => true, now });
+  tradeTokyo({ db, key: generatePrivateKey(), state: { get: async (k) => state.get(k) ?? null, set: async (k, v) => void state.set(k, v) }, marketOpen: async () => open, sharePrice: async () => price, waferOk: async () => true, now });
 const call = (action: string, at = NOW - 60, symbol = 'NVDA', conviction = 4) =>
-  db.prepare("INSERT INTO calls (at, source, symbol, action, price, target, invalidation, horizon_sec, conviction, why) VALUES (?, 'scan', ?, ?, 190, 206, 181, 86400, ?, 'See https://example.com for more')").bind(at, symbol, action, conviction).run();
+  db.prepare("INSERT INTO calls (at, source, symbol, action, price, entry_lo, entry_hi, target, invalidation, horizon_sec, conviction, why) VALUES (?, 'scan', ?, ?, 190, 188, 191, 206, 181, 86400, ?, 'See https://example.com for more')").bind(at, symbol, action, conviction).run();
 
 beforeEach(() => {
   db = testDb();
   sent = [];
   refuse = false;
+  price = 190;
   state.clear();
   vi.stubGlobal('fetch', async (_: string, init: RequestInit) => {
     const { name, arguments: args } = JSON.parse(String(init.body)).params;
@@ -86,4 +88,50 @@ it('stops after three refusals', async () => {
   await call('BUY');
   for (let i = 0; i < 5; i++) await run();
   expect(sent).toHaveLength(3);
+});
+
+it('gives the closed call\'s own outcome, and does not fall back to an older open call', async () => {
+  await call('BUY', NOW - 7 * 3600);
+  await call('BUY', NOW - 3600);
+  await run();
+  await db.prepare("UPDATE calls SET closed_at = ?, outcome = 'invalidated' WHERE id = 2").bind(NOW).run();
+  await run();
+  await run();
+  expect(sent.map((s) => s.side)).toEqual(['buy', 'sell']);
+  expect(sent[1].reason).toBe('Omen call #2 BUY NVDA closed: invalidated.');
+});
+
+it('waits while the share is outside the entry zone, and opens once it is inside', async () => {
+  await call('BUY');
+  price = 191.5;
+  expect(await run()).toBe('wait NVDA #1: share $191.5 outside entry 188 to 191');
+  price = 187.9;
+  await run();
+  price = null;
+  expect(await run()).toBe('wait NVDA #1: no share price');
+  expect(sent).toEqual([]);
+  price = 191;
+  await run();
+  expect(sent.map((s) => s.side)).toEqual(['buy']);
+});
+
+it('keeps and closes a position whatever the zone', async () => {
+  await call('BUY', NOW - 3600);
+  await run();
+  price = 250;
+  expect(await run()).toBe('nothing to do');
+  await db.prepare("UPDATE calls SET closed_at = ?, outcome = 'hit' WHERE id = 1").bind(NOW).run();
+  await run();
+  expect(sent.map((s) => s.side)).toEqual(['buy', 'sell']);
+});
+
+it('keeps a position when a newer call the same way is outside its zone, and turns around on an opposite one', async () => {
+  await call('SELL', NOW - 3600);
+  await run();
+  await call('SELL', NOW - 60);
+  price = 186;
+  expect(await run()).toBe('nothing to do');
+  await call('BUY', NOW - 30);
+  await run();
+  expect(sent.map((s) => s.side)).toEqual(['short', 'cover']);
 });

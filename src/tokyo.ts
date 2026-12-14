@@ -11,6 +11,8 @@
 //   - the newest open scan call on each stock both lists share opens a position:
 //     BUY as buy (long), SELL as short; the size is conviction × $400, so five
 //     calls at 5/5 use the week's $10,000;
+//   - it opens only while the share's price is inside the call's entry zone. Outside it, the call waits: each run
+//     looks again, until the call is too old to open (OPEN_MAX_AGE), closes, or is followed by a newer one;
 //   - the position is closed (sell or cover, all of it) once that call closes or
 //     a newer call replaces it.
 // WAIT is no trade, and it stops an older BUY or SELL on that stock from being
@@ -33,7 +35,7 @@ const OPEN_MAX_AGE = 8 * 3600;
 const MAX_TRIES = 3;
 
 type State = { get(key: string): Promise<string | null>; set(key: string, value: string): Promise<void> };
-type CallRow = { id: number; at: number; symbol: string; action: string; conviction: number | null; target: number | null; invalidation: number | null; horizon_sec: number | null; why: string | null; closed_at: number | null; outcome: string | null };
+type CallRow = { id: number; at: number; symbol: string; action: string; conviction: number | null; target: number | null; invalidation: number | null; entry_lo: number | null; entry_hi: number | null; horizon_sec: number | null; why: string | null; closed_at: number | null; outcome: string | null };
 type Side = 'buy' | 'short' | 'sell' | 'cover';
 
 /** Tokyo's week: its Monday, YYYY-MM-DD (UTC). */
@@ -103,10 +105,21 @@ export type TokyoDeps = {
   state: State;
   /** Is the US regular session open now? null when it cannot be read. */
   marketOpen: () => Promise<boolean | null>;
+  /** The share's price now; null when it cannot be read. */
+  sharePrice: (symbol: string) => Promise<number | null>;
   /** Did Wafermap answer a paid check of this call before it was saved? */
   waferOk: (callId: number) => Promise<boolean>;
   now: number;
 };
+
+/** Why a call may not open at this price, or null when it may. A call with no zone has nothing to hold it to. */
+export function outsideZone(c: Pick<CallRow, 'entry_lo' | 'entry_hi'>, price: number | null): string | null {
+  if (c.entry_lo == null || c.entry_hi == null) return null;
+  if (price == null) return 'no share price';
+  const lo = Math.min(c.entry_lo, c.entry_hi);
+  const hi = Math.max(c.entry_lo, c.entry_hi);
+  return price < lo || price > hi ? `share $${num(price)} outside entry ${num(lo)} to ${num(hi)}` : null;
+}
 
 /** Bring Omen's Exchange positions in line with its open calls. Never throws past here. */
 export async function tradeTokyo(d: TokyoDeps): Promise<string> {
@@ -154,10 +167,16 @@ export async function tradeTokyo(d: TokyoDeps): Promise<string> {
     const c = want.get(symbol);
     if (pos && pos.call !== c?.id) {
       const old = (await d.db.prepare('SELECT * FROM calls WHERE id = ?').bind(pos.call).first<CallRow>())!;
-      const why = c ? `replaced by call #${c.id} ${c.action}` : (old.outcome ?? 'closed');
+      // A newer call the same way that cannot open yet does not close a position whose own call still runs.
+      const sameWay = c && (c.action === 'BUY' ? 'long' : 'short') === pos.side;
+      if (sameWay && !old.closed_at && outsideZone(c, await d.sharePrice(symbol))) continue;
+      // Its own outcome first: once it has closed, `c` may be an older call on the stock that is still open.
+      const why = old.closed_at ? (old.outcome ?? 'closed') : c ? `replaced by call #${c.id} ${c.action}` : 'closed';
       if (!(await send(old, pos.side === 'long' ? 'sell' : 'cover', null, reason(old, false, false, why)))) continue;
     }
     if (c && pos?.call !== c.id && newest.get(symbol) === c.id && d.now - c.at <= OPEN_MAX_AGE) {
+      const off = outsideZone(c, await d.sharePrice(symbol));
+      if (off) { log.push(`wait ${symbol} #${c.id}: ${off}`); continue; }
       const usd = Math.min(5000, Math.max(10, (c.conviction || 1) * PER_CONVICTION));
       await send(c, c.action === 'BUY' ? 'buy' : 'short', usd, reason(c, true, await d.waferOk(c.id)));
     }

@@ -39,6 +39,13 @@ export const TICKER = /^[A-Z][A-Z0-9]{1,11}$/;
 
 const named = (list: Watchlist) => Object.entries(list).map(([s, a]) => `${s} (${a})`).join(', ');
 
+/**
+ * Asked first in a task that already carries its numbers (14 Dec 2026). With nothing to fetch, gemma-4-31b answered at
+ * once in plain text, and Studio threw most of those away (no_action): of 26 runs on 13 and 14 Dec, the 13 that began
+ * with a tool all went through, and only 2 of the 13 that did not.
+ */
+export const TOOL_FIRST = 'First read your notes with the memory tool. Then give your final answer.';
+
 // `brief` (v2.ts): the real shares, the US session and Omen's own record, plus the v2 call format.
 // `data`: the chain numbers the Worker read just before (dataLines). With them Omen answers in one step instead of
 // fetching: on 10 Dec 2026 scans that fetched took 5 or 6 steps, cost up to 0.10 USDG, and Studio stopped them
@@ -48,7 +55,8 @@ export const scanTask = (list: Watchlist, brief = '', data = '') =>
   (data
     ? `Their deepest pairs, read from the chain just now:\n${data}\nUse these numbers as they are. Fetch only a token missing here, all of those in one tokens/v1 call. Then one block per token in your answer format, strongest first.`
     : 'Fetch them all in one tokens/v1 call with those addresses, then one block per token in your answer format, strongest first.') +
-  (brief ? `\n\n${brief}` : '');
+  (brief ? `\n\n${brief}` : '') +
+  (data ? `\n\n${TOOL_FIRST}` : '');
 
 const money = (v: number) => (v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(0)}K` : v.toFixed(0));
 /** One line per token in the answer's own head format, so the numbers carry straight into the calls. Tokens with no price are left out. */
@@ -63,7 +71,8 @@ export function dataLines(rows: { symbol: string; price: number | null; change_2
 export const askTask = (symbol: string, list: Watchlist, brief = '', data = '') =>
   (list[symbol] ? `Give me your call on ${symbol} (${list[symbol]} on Robinhood Chain) right now.` : `Give me your call on ${symbol} right now.`) +
   (data ? ` Its deepest pair, read from the chain just now:\n${data}\nUse these numbers as they are, then one block in your answer format, starting with that line.` : '') +
-  (brief ? `\n\n${brief}` : '');
+  (brief ? `\n\n${brief}` : '') +
+  (data ? `\n\n${TOOL_FIRST}` : '');
 
 export type Call = {
   symbol: string;
