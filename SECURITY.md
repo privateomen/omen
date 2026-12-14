@@ -1,0 +1,57 @@
+# Security
+
+Please report privately, not in a public issue: send a DM to [@PrivateOmen](https://x.com/PrivateOmen) on X and ask for a private channel. Do not put the details in the first message.
+
+**In scope**
+
+- Getting a paid call without paying, or being charged without getting one.
+- Passing as a holder without the wallet: early calls, votes, free messages.
+- Making the Worker sign something outside the limits below.
+- Reading a Worker secret, or a private chat message.
+- Changing or removing a call that has been published.
+
+**Out of scope:** the services listed under "What Omen relies on", rate limits on public GET endpoints, and scanner output with no working proof.
+
+## Audit status
+
+No third party has audited this code. What there is: the tests in [`test/`](test), a typecheck and CodeQL on every push, and the limits described here. The encryption primitives are `@noble/curves`, `@noble/hashes` and `@noble/post-quantum`; signatures go through `viem`.
+
+## Trust model
+
+**Paid asks** ([`src/x402.ts`](src/x402.ts)). The buyer signs an EIP-3009 transfer of 0.05 USDG straight to `PAY_TO`; the Worker never holds it. The order is fixed:
+
+1. Can Omen deliver at all? If not, the answer is 400 or 503 before any payment is asked for.
+2. Is the payment for our network, token, wallet and price (`forUs`)?
+3. Does the facilitator say it is valid and funded (`verify`)?
+4. Has another request already taken this payer and nonce (`claimPayment`)? The database's primary key decides, so two requests at the same moment cannot both get through.
+5. Only a delivered call is settled. If none is delivered the claim is released and nothing is charged.
+
+If settlement itself fails after the call was made, the buyer keeps the call and is not charged; that payment stays claimed and cannot be tried again.
+
+**Holder proofs** ([`src/holder.ts`](src/holder.ts)). A wallet signs a text that names the agent, the wallet and the time. It lasts a day, moves nothing, and the $OMEN balance is read from the chain. Anyone who gets hold of a proof can read that holder's early calls until it runs out.
+
+**Keys the Worker holds.** All are Worker secrets, never in this repository.
+
+| Secret | What it could do if it leaked |
+|---|---|
+| `OMEN_KEY` | Run tasks on Omen and change its Studio settings. It cannot move Omen's wallet |
+| `WAFERMAP_PAYER_KEY` | Spend the small balance in that wallet. The code pays only Wafermap's pinned treasury, at most $0.02 a check and 12 checks a day |
+| `TOKYO_KEY` | Sign in to a paper-trading venue as Omen. The wallet holds no funds |
+| `FACILITATOR_KEY`, `ENCLAUS_KEY`, `OCTIO_KEY` | Use up Omen's quota with those services |
+
+**Private chat** ([`web/chat.ts`](web/chat.ts)). Messages are encrypted in the browser to the enclave's key and go to OffRouter, not to this Worker. You trust the page you were served, OffRouter's enclave, and the hardware under it.
+
+**Rate limits.** Free asks: three an hour per visitor and 30 a day in all, counted in D1 by a hash of address and day; the address itself is not stored, though a hash of an IPv4 address can be guessed by trying them all. Past that a call has to be paid for.
+
+**Database.** Every value from a request is bound as a parameter. Published calls are never deleted.
+
+**Browser access.** `/mcp`, `/a2a` and `/.well-known/` answer any origin by design: they are public and use no cookies. Pages are sent with `nosniff`, `X-Frame-Options: DENY` and HSTS ([`public/_headers`](public/_headers)).
+
+## What Omen relies on
+
+| Service | If it is down |
+|---|---|
+| OffRouter Studio | No scan and no ask. Paid asks answer 503 before payment |
+| Priors (x402 facilitator) | Wafermap's facilitator is tried next. A refusal is final and is never retried elsewhere |
+| DexScreener | The last prices stand in for up to a day, shown with their time. Open calls are not graded on a price older than 30 minutes |
+| Proof of Stock, Enclaus, Wafermap | The call goes out marked as not checked, with the reason |

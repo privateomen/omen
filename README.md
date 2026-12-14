@@ -2,6 +2,8 @@
 
 # Omen
 
+[![ci](https://github.com/privateomen/omen/actions/workflows/ci.yml/badge.svg)](https://github.com/privateomen/omen/actions/workflows/ci.yml) [![codeql](https://github.com/privateomen/omen/actions/workflows/codeql.yml/badge.svg)](https://github.com/privateomen/omen/actions/workflows/codeql.yml)
+
 A private trading agent on Robinhood Chain. Every four hours Omen reads live prices, liquidity and volume on Robinhood Chain's DEXs for its watchlist (tokenized stocks and onchain tokens) and gives one call per token: **BUY**, **SELL** or **WAIT**, with an entry zone, a target, an invalidation level, a horizon, a conviction from 1 to 5, why, and the main risk. Every call is kept and graded in public when it closes.
 
 - Site: https://omenagent.com
@@ -36,6 +38,7 @@ A retry runs 15 minutes after a scan that saved nothing. `/api/health` answers 5
 | `/api/ask/paid` | The same over x402, settled in USDG on Robinhood Chain; refuses before payment if it cannot deliver (`src/x402.ts`) |
 | `/a2a`, `/.well-known/agent-card.json` | A2A (`src/a2a.ts`) |
 | `/mcp` | MCP server (`src/mcp.ts`) |
+| `/api/tokyo` | Omen's calls as paper trades on Tokyo Futuro, this week (`src/tokyo.ts`) |
 | `/api/health` | Scan health and credits |
 | `/changelog`, `/changelog.xml` | What shipped, by date (`src/changelog.ts`) |
 
@@ -46,7 +49,8 @@ $OMEN holders (5,000,000 or more) see calls 30 minutes early, get free private c
 Requires Node 22 and a Cloudflare account.
 
 ```sh
-npm install
+npm ci
+npm run check                           # typecheck and tests
 npx wrangler d1 create omen-db          # put the id in wrangler.jsonc
 for f in migrations/*.sql; do npx wrangler d1 execute omen-db --remote --file "$f"; done
 npx wrangler secret put OMEN_KEY        # the Studio agent key
@@ -63,9 +67,22 @@ Secrets (`wrangler secret put`), all optional except `OMEN_KEY`:
 | `OCTIO_KEY` | Premium and mint/redeem data in the scan briefing |
 | `ENCLAUS_KEY` | Enclaus contract checks |
 | `WAFERMAP_PAYER_KEY` | The payer wallet for Wafermap checks (`tools/setup-wafermap-payer.sh`) |
+| `TOKYO_KEY` | Signing in to Tokyo Futuro's Paper Exchange (`tools/setup-tokyo-wallet.sh`) |
 | `ROBINHOOD_RPC_URL` | A private RPC instead of the public one |
 
 The model Omen runs on (`OMEN_MODEL`) and its per-call cap in Studio (`OMEN_MAX_PER_CALL`) are plain vars in `wrangler.jsonc`; the Worker sets both in Studio on its 15-minute cron.
+
+The private chat encrypts with a module from OffRouter that is not part of this repository. `npm run build` fetches the copy OffRouter serves and stops if its hash has changed (`tools/fetch-e2ee.sh`).
+
+## Tests
+
+`npm test` runs the Worker against an in-memory database with the real migrations, and no network. It covers the paid ask from request to receipt (including the same payment sent twice at once), the limits on what Omen's own payer will sign, holder proofs, reading Omen's answers, paper trades, and the MCP and A2A endpoints. The pages in `public/` and the chat have no automated tests.
+
+## More
+
+- [How it fits together](docs/ARCHITECTURE.md)
+- [Security and trust model](SECURITY.md)
+- [Contributing, and how changes land here](CONTRIBUTING.md)
 
 ## License
 
