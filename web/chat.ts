@@ -13,7 +13,7 @@
 // signs a short statement once a day, sent encrypted with every message.
 // Bundled to public/chat.js (npm run build in omen/).
 import { keccak_256 } from '@noble/hashes/sha3';
-import { E2eeError, encryptRequest } from '../../web/e2ee';
+import { E2eeError, encryptRequest } from './vendor/e2ee.js';
 
 const AGENT = '0x002ab5ca9ce6acc02ba340593a43fe96';
 // Another API only when the page itself is local: a link cannot point it at someone else's key.
