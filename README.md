@@ -27,7 +27,7 @@ Nothing Omen says is financial advice.
 5. Before a BUY or SELL is saved, Omen can pay Wafermap over x402 for one check of the token, up to 12 a UTC day (`src/wafermap.ts`).
 6. Every 15 minutes open calls are checked against the price and closed: target hit, invalidated or expired (`closeCalls`).
 
-A retry runs 15 minutes after a scan that saved nothing. `/api/health` answers 503 once two scan slots in a row save nothing.
+A retry runs 15 minutes after each scan, for any token it saved no call on. `/api/health` answers 503 once two scan slots in a row save nothing.
 
 ## Interfaces
 
