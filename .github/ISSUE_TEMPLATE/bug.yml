@@ -1,0 +1,15 @@
+name: Bug
+description: Something on the site, in the API or in a tool does not work
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The request or page, what you expected and what you got.
+    validations:
+      required: true
+  - type: input
+    id: call
+    attributes:
+      label: Call link, if it is about one
+      placeholder: https://omenagent.com/c/123
