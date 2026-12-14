@@ -13,7 +13,8 @@
 //     calls at 5/5 use the week's $10,000;
 //   - the position is closed (sell or cover, all of it) once that call closes or
 //     a newer call replaces it.
-// WAIT is no trade. Asks never trade: only the scheduled scans. Tokyo resets the
+// WAIT is no trade, and it stops an older BUY or SELL on that stock from being
+// opened; a position already open runs on until its own call closes. Asks never trade: only the scheduled scans. Tokyo resets the
 // paper cash every Monday 00:00 UTC, so positions are counted per week.
 
 import type { Hex } from 'viem';
@@ -114,9 +115,10 @@ export async function tradeTokyo(d: TokyoDeps): Promise<string> {
   if ((await d.marketOpen()) !== true) return 'market closed';
   const week = season(d.now);
   const marks = TOKYO_STOCKS.map(() => '?').join(',');
-  const [{ results: open }, { results: done }] = await Promise.all([
+  const [{ results: open }, { results: done }, { results: last }] = await Promise.all([
     d.db.prepare(`SELECT * FROM calls WHERE source = 'scan' AND action IN ('BUY','SELL') AND target IS NOT NULL AND closed_at IS NULL AND symbol IN (${marks}) ORDER BY at DESC`).bind(...TOKYO_STOCKS).all<CallRow>(),
     d.db.prepare('SELECT symbol, side, call_id, ok FROM tokyo_trades WHERE season = ? ORDER BY id').bind(week).all<{ symbol: string; side: Side; call_id: number; ok: number }>(),
+    d.db.prepare(`SELECT symbol, MAX(id) AS id FROM calls WHERE source = 'scan' AND symbol IN (${marks}) GROUP BY symbol`).bind(...TOKYO_STOCKS).all<{ symbol: string; id: number }>(),
   ]);
   // Where each stock stands this week, from the trades Tokyo took.
   const held = new Map<string, { side: 'long' | 'short'; call: number }>();
@@ -128,6 +130,9 @@ export async function tradeTokyo(d: TokyoDeps): Promise<string> {
   }
   const want = new Map<string, CallRow>();
   for (const c of open) if (!want.has(c.symbol)) want.set(c.symbol, c);
+
+  // Omen's last word on each stock, WAITs and closed calls included: only that one may open a position.
+  const newest = new Map(last.map((l) => [l.symbol, l.id]));
 
   let tk: string | null = null;
   const log: string[] = [];
@@ -152,7 +157,7 @@ export async function tradeTokyo(d: TokyoDeps): Promise<string> {
       const why = c ? `replaced by call #${c.id} ${c.action}` : (old.outcome ?? 'closed');
       if (!(await send(old, pos.side === 'long' ? 'sell' : 'cover', null, reason(old, false, false, why)))) continue;
     }
-    if (c && pos?.call !== c.id && d.now - c.at <= OPEN_MAX_AGE) {
+    if (c && pos?.call !== c.id && newest.get(symbol) === c.id && d.now - c.at <= OPEN_MAX_AGE) {
       const usd = Math.min(5000, Math.max(10, (c.conviction || 1) * PER_CONVICTION));
       await send(c, c.action === 'BUY' ? 'buy' : 'short', usd, reason(c, true, await d.waferOk(c.id)));
     }

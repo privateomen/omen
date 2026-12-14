@@ -59,6 +59,21 @@ it('turns around when a newer call replaces the old one', async () => {
   expect(sent.map((s) => [s.side, s.usd ?? 'all'])).toEqual([['buy', 1600], ['sell', 'all'], ['short', 1600]]);
 });
 
+it('opens nothing from a SELL that a newer WAIT followed', async () => {
+  await call('SELL', NOW - 4 * 3600, 'CRCL');
+  await call('WAIT', NOW - 60, 'CRCL');
+  expect(await run()).toBe('nothing to do');
+  expect(sent).toEqual([]);
+});
+
+it('keeps an open position through a later WAIT', async () => {
+  await call('BUY', NOW - 3600);
+  await run();
+  await call('WAIT');
+  expect(await run()).toBe('nothing to do');
+  expect(sent).toHaveLength(1);
+});
+
 it('leaves old calls, WAITs and stocks Tokyo does not list alone', async () => {
   await call('BUY', NOW - 9 * 3600);
   await call('WAIT', NOW, 'TSLA');
