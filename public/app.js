@@ -365,7 +365,7 @@ async function alertsPage() {
     box.replaceChildren(...parts);
   };
 
-  if (!can) say(ios ? 'On iPhone and iPad, add this page to your Home Screen first: tap Share, then Add to Home Screen. Open Omen from there and turn alerts on.' : 'This browser cannot receive alerts. Open this page in Chrome, Edge, Firefox or Safari.');
+  if (!can) say(ios ? 'On iPhone and iPad, alerts work from the Home Screen. In Safari, tap Share (it may sit under the ••• button), then Add to Home Screen (it may sit under View More). Open Omen from its new icon and turn alerts on there.' : 'This browser cannot receive alerts. Open this page in Chrome, Edge, Firefox or Safari.');
   else {
     const reg = await navigator.serviceWorker.getRegistration('/alerts').catch(() => null);
     sub = (await reg?.pushManager.getSubscription().catch(() => null)) ?? null;
