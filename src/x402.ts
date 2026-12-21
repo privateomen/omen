@@ -36,11 +36,11 @@ export type Requirements = {
   extra: { name: string; version: string };
 };
 
-export const terms = (payTo: string): Requirements => ({
+export const terms = (payTo: string, amount: string = PRICE_ATOMIC): Requirements => ({
   scheme: 'exact',
   network: NETWORK,
   asset: USDG,
-  amount: PRICE_ATOMIC,
+  amount,
   payTo,
   maxTimeoutSeconds: MAX_TIMEOUT_SEC,
   // The token's EIP-712 domain, which the payer signs over.
@@ -57,10 +57,10 @@ const b64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(
 const unb64 = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
 
 /** A 402: the terms in the PAYMENT-REQUIRED header (v2 clients) and the body (people, v1 readers). */
-export function paymentRequired(payTo: string, code: string, message: string, extra: Record<string, unknown> = {}): Response {
-  const challenge = { x402Version: 2, error: message, resource: RESOURCE, accepts: [terms(payTo)] };
+export function paymentRequired(payTo: string, code: string, message: string, extra: Record<string, unknown> = {}, amount: string = PRICE_ATOMIC): Response {
+  const challenge = { x402Version: 2, error: message, resource: RESOURCE, accepts: [terms(payTo, amount)] };
   return Response.json(
-    { ...challenge, error: code, message, price: { amount: PRICE_USD, asset: 'USDG', network: NETWORK }, ...extra },
+    { ...challenge, error: code, message, price: { amount: Number(amount) / 1e6, asset: 'USDG', network: NETWORK }, ...extra },
     { status: 402, headers: { 'PAYMENT-REQUIRED': b64(JSON.stringify(challenge)), 'cache-control': 'no-store', 'access-control-expose-headers': 'PAYMENT-REQUIRED, PAYMENT-RESPONSE' } },
   );
 }
@@ -86,7 +86,7 @@ export function forUs(p: Record<string, any>, ours: Requirements): string | null
   if (String(a.asset).toLowerCase() !== ours.asset.toLowerCase()) return 'Pay in USDG.';
   if (String(a.payTo).toLowerCase() !== ours.payTo.toLowerCase() || String(auth.to ?? '').toLowerCase() !== ours.payTo.toLowerCase()) return "Pay Omen's wallet, the payTo in the terms.";
   try {
-    if (BigInt(auth.value ?? a.amount ?? 0) < BigInt(ours.amount)) return `The price is ${PRICE_USD} USDG.`;
+    if (BigInt(auth.value ?? a.amount ?? 0) < BigInt(ours.amount)) return `The price is ${Number(ours.amount) / 1e6} USDG.`;
   } catch {
     return 'The payment amount is unreadable.';
   }

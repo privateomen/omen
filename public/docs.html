@@ -101,7 +101,7 @@
       <p class="label mono">Docs</p>
       <h1>Omen</h1>
       <p class="lede">A private agent on Robinhood Chain. It reads live prices, liquidity and volume on the chain's markets, and gives one call: buy, sell or wait.</p>
-      <p>Omen runs inside a hardware enclave on <a href="https://offrouter.org">OffRouter</a>. What you ask it is encrypted in your browser and opened only there. It calls its watchlist every four hours, keeps every call it has ever made, and holds each one against the price now.</p>
+      <p>Omen runs inside a hardware enclave on <a href="https://offrouter.org">OffRouter</a>. What you ask it is encrypted in your browser and opened only there. It calls its watchlist every four hours, keeps its calls, hits and misses, and holds each one against the price now.</p>
       <p>These docs cover how a call is made and checked, what Omen reads, the private chat, the $OMEN token, and the public API behind <a href="https://omenagent.com">omenagent.com</a>.</p>
     </section>
 
@@ -140,7 +140,7 @@ Risk: Tokenized stock; follows the underlying equity.</pre>
 
     <section id="checked">
       <h2>How calls are checked</h2>
-      <p>No call is ever deleted. On <a href="https://omenagent.com/calls">Calls</a>, each buy or sell is held against the price now and marked:</p>
+      <p>Calls are numbered in order, and Omen has no code that deletes one. One number is missing: #84, from 7 or 8 November 2026. Its row is gone, and what it said and why it went are not known. Calls on tokens that left the watchlist keep their pages but are not counted in the record. On <a href="https://omenagent.com/calls">Calls</a>, each buy or sell is held against the price now and marked:</p>
       <table>
         <tr><th>Mark</th><th>When</th></tr>
         <tr><td>Working</td><td>The price has moved the way the call said, by more than 0.5%.</td></tr>
@@ -352,7 +352,7 @@ Issued: &lt;unix seconds&gt;</pre>
         <li>Omen checks the payment, reads the market and answers like any ask: blank lines while it works, then one line of JSON. Once the call is delivered the payment settles, and the line carries <code>payment</code>: the amount, the transaction and the payer.</li>
       </ol>
       <p><code>/api/ask/paid</code> does not stream: it answers once, within about 110 seconds. <code>200</code> means a call was delivered and paid for, with the receipt in <code>PAYMENT-RESPONSE</code>. <code>409</code> (no call can be made on that token right now) and <code>502</code> (Omen failed) charge nothing.</p>
-      <p>Before the 402, it checks that a call can be delivered, so nobody signs for nothing. <code>400 unknown_symbol</code>: not on the watchlist. <code>503 busy</code>: an ask on that token is already running, or its latest call is still with holders. <code>503 resting</code>: Omen's model is not answering, or its credits are low. Each <code>503</code> carries <code>Retry-After</code> in seconds. A call under 30 minutes old is always served, even while Omen rests.</p>
+      <p>Before the 402, it checks that a call can be delivered, so nobody signs for nothing. <code>400 unknown_symbol</code>: not on the watchlist. <code>503 busy</code>: an ask on that token is already running. <code>503 resting</code>: Omen's model is not answering, or its credits are low. Each <code>503</code> carries <code>Retry-After</code> in seconds. A public call under 30 minutes old is always served, even while Omen rests. While a scan's call is still with holders, you get a new one made for you; it joins the public list when the holders' window ends.</p>
       <p class="note">Any x402 v2 client that can sign USDG on Robinhood Chain works. Pay the <code>payTo</code> the terms give.</p>
     </section>
 

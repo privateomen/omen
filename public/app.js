@@ -385,7 +385,7 @@ async function recordPage() {
     const r = await get('/api/record');
     const t = r.trades;
     $('r-calls').textContent = String(r.calls);
-    $('r-since').textContent = r.since ? `Since ${new Date(r.since * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}. ${r.deleted} deleted.` : 'None yet.';
+    $('r-since').textContent = r.since ? `Since ${new Date(r.since * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}.${r.missing?.length ? ` Missing: ${r.missing.map((n) => `#${n}`).join(', ')}.` : ''}${r.off_list ? ` ${r.off_list} more on tokens off the watchlist.` : ''}` : 'None yet.';
     $('r-waits').textContent = share(r.waits, r.calls);
     $('r-waits-note').textContent = `${r.waits} of ${r.calls}. Wait is a call too: no trade worth taking.`;
     $('r-working').textContent = `${t.working}/${t.trades}`;

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { generatePrivateKey } from 'viem/accounts';
-import { season, tradeTokyo } from '../src/tokyo';
+import { season, tokyoView, tradeTokyo } from '../src/tokyo';
 import { testDb } from './d1';
 
 const NOW = Date.UTC(2026, 11, 16, 15) / 1000; // a Wednesday
@@ -134,4 +134,19 @@ it('keeps a position when a newer call the same way is outside its zone, and tur
   await call('BUY', NOW - 30);
   await run();
   expect(sent.map((s) => s.side)).toEqual(['short', 'cover']);
+});
+
+it('leaves out trades that give away a call still with holders', async () => {
+  await call('BUY', NOW - 3600);
+  await run();
+  await call('SELL');
+  await run();
+  const [old, fresh] = (await db.prepare('SELECT id FROM calls ORDER BY id').all<{ id: number }>()).results.map((c) => c.id);
+  const during = await tokyoView(db, null, NOW, [fresh!]);
+  expect(during.trades.map((t) => [t.call_id, t.side])).toEqual([[old, 'buy']]);
+  expect(during.trades_held).toBe(2);
+  expect(JSON.stringify(during)).not.toContain(`#${fresh}`);
+  const after = await tokyoView(db, null, NOW, []);
+  expect(after.trades).toHaveLength(3);
+  expect(after.trades_held).toBe(0);
 });

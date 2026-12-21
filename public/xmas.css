@@ -1,0 +1,116 @@
+/* Christmas (src/xmas.ts adds this file to the page, and only in season).
+   Palette stays Omen's: paper, ink, the one red. At night paper and ink trade places. */
+.xm-night {
+  color-scheme: dark;
+  --paper: #0b0a09; --ink: #f8f3ea; --soft: #cfc6b8; --muted: #a39a8d; --line: #2d2925; --red: #dd8b7c;
+}
+.xm-night .nav, .xm-night .nav.raised { background: rgba(11, 10, 9, .9); }
+.xm-night .dd-menu, .xm-night .feature:hover, .xm-night .tk-row input { background: #151311; }
+.xm-night .dd-menu { box-shadow: 0 18px 50px -20px #000; }
+.xm-night .nav-menu:hover { background: rgba(248, 243, 234, .1); }
+.xm-night .nav-cta:hover { background: #fff; }
+.xm-night .feature-main, .xm-night .feature-main:hover { background: #171412; color: var(--ink); border-color: var(--line); }
+.xm-night .feature-main .feat-go { color: var(--ink); }
+.xm-night .feature-main .feat-num { color: var(--muted); }
+.xm-night .move.up, .xm-night td.up, .xm-night .state.working, .xm-night .state.hit, .xm-night .pos-listed, .xm-night .cal-num b, .xm-night .rec-row .move.up { color: #92c39a; }
+.xm-night .rec .bar, .xm-night .cal-track .w, .xm-night .cal-key .w { background: #5f9a69; }
+.xm-night .hero-art img { mix-blend-mode: lighten; -webkit-mask-image: none; mask-image: none; filter: brightness(1.25); }
+
+/* Snow over the hero. By day the flakes are grey on paper and white on the hood. */
+.hero { position: relative; }
+.xm-flakes { position: absolute; inset: 0 calc(50% - 50vw); width: 100vw; height: 100%; pointer-events: none; z-index: 2; }
+.hero-text { position: relative; z-index: 3; }
+body[data-page="home"] { overflow-x: clip; }
+.xm-pause { position: absolute; right: 0; bottom: 12px; z-index: 4; min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--muted); font-family: var(--mono); font-size: 13px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.xm-pause:hover { color: var(--ink); }
+.xm-pause:active { color: var(--red); }
+:is(.xm-pause, .xm-door, .xm-wax, .xm-list a, .xm-gift input, .xm-gift .btn):focus-visible { outline: 2px solid var(--red); outline-offset: 4px; }
+
+/* The ornaments xmas.js draws: snow on the letters and buttons, and the hat. */
+.hero h1, .hero-cta .btn, .nav .mark { position: relative; }
+.xm-orn { position: absolute; max-width: none; pointer-events: none; }
+
+.xm-clock { margin-top: 14px; color: var(--soft); font-size: 22px; }
+.xm-clock b { font-weight: 400; color: var(--ink); white-space: nowrap; }
+
+/* The two things to do. */
+.xm-band .feat-head { margin-bottom: 24px; font-weight: 400; }
+.xm-why { font-size: 24px; margin-bottom: 44px; }
+.xm-two { display: grid; grid-template-columns: 1.25fr 1fr; gap: 0 64px; }
+.xm-door { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--ink); padding: 22px 0 28px; text-decoration: none; }
+.xm-door b { font-weight: 400; font-size: clamp(38px, 4.4vw, 60px); line-height: 1; }
+.xm-door span { color: var(--soft); max-width: 26em; }
+.xm-door i { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.xm-door:hover b, .xm-door:hover i { color: var(--red); }
+.xm-door:active { opacity: .7; }
+.xm-price { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 8px; color: var(--soft); }
+.xm-price b { font-weight: 400; color: var(--red); }
+
+/* Naughty or Nice: the piles are counts, one parcel or one lump for each call. */
+.page-title em { color: var(--red); }
+.xm-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; margin-top: 24px; }
+.xm-stack { height: 220px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--ink); }
+.xm-pile { display: block; max-width: 100%; max-height: 210px; height: auto; }
+.xm-pile .p { fill: #e7dccb; stroke: #1b1815; stroke-width: 1; }
+.xm-pile .r { stroke: #8a2f22; stroke-width: 2.4; fill: none; }
+.xm-pile .c { fill: #1b1815; stroke: #48413a; stroke-width: 1; }
+.xm-pile .f { fill: none; stroke: #6b6259; stroke-width: .8; }
+.xm-night .xm-pile .c { fill: #24201d; stroke: #8b8175; }
+.xm-list h2 { font-weight: 400; font-size: 46px; line-height: 1; margin: 20px 0 8px; display: flex; justify-content: space-between; }
+.xm-list > p { color: var(--soft); margin-bottom: 18px; }
+.xm-list ol { list-style: none; }
+.xm-list a { display: grid; grid-template-columns: 4.6em 1fr auto; align-items: baseline; gap: 12px; min-height: 48px; padding: 10px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+.xm-list a:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.xm-list a:active { opacity: .7; }
+.xm-list a b { font-weight: 400; font-size: 26px; line-height: 1; }
+.xm-act { color: var(--muted); font-family: var(--mono); font-size: 13px; }
+.xm-list .move { font-family: var(--mono); font-size: 15px; }
+
+/* Making a gift. */
+.xm-gift fieldset { border: 0; }
+.xm-gift legend, .xm-names label, #xm-done > label { font-size: 22px; }
+.xm-picks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 14px 0 34px; }
+.xm-pick { cursor: pointer; position: relative; }
+.xm-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.xm-pick > span { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 10px 14px; border: 1px solid var(--line); }
+.xm-pick b { font-weight: 400; font-size: 25px; }
+.xm-pick:hover > span { border-color: var(--soft); }
+.xm-pick input:checked + span { border-color: var(--ink); box-shadow: inset 0 -4px 0 var(--red); }
+.xm-pick input:focus-visible + span { outline: 2px solid var(--red); outline-offset: 3px; }
+.xm-names { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 640px; }
+.xm-names input { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 24px; padding: 8px 2px; background: none; border: 0; border-bottom: 1px solid var(--ink); color: var(--ink); }
+.xm-names input:focus-visible { outline-offset: 2px; }
+#xm-done { border-top: 1px solid var(--ink); margin-top: 40px; padding-top: 24px; }
+#xm-done .tk-row { margin-top: 10px; }
+.xm-gift .btn, .xm-opened .btn { min-height: 46px; display: inline-flex; align-items: center; }
+
+/* Opening one: a letter, its flap, and the wax that splits. */
+.xm-sealed { display: grid; justify-items: center; text-align: center; padding: 12px 0 60px; transition: opacity .45s ease .75s; }
+.xm-for { font-size: clamp(38px, 6vw, 72px); line-height: 1; letter-spacing: -.02em; max-width: 14em; overflow-wrap: anywhere; }
+.xm-from { margin-top: 30px; font-size: 24px; color: var(--soft); overflow-wrap: anywhere; }
+.xm-env { position: relative; width: min(560px, 100%); aspect-ratio: 16 / 10; margin-top: 40px; background: #e7dccb; border: 1px solid #b9ab95; perspective: 900px; }
+.xm-env::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom right, transparent calc(50% - 1px), #b9ab95 50%, transparent calc(50% + 1px)) 0 100% / 50% 50% no-repeat, linear-gradient(to bottom left, transparent calc(50% - 1px), #b9ab95 50%, transparent calc(50% + 1px)) 100% 100% / 50% 50% no-repeat; }
+.xm-flap { position: absolute; inset: 0 0 38% 0; background: #ded1bc; clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top; transition: transform .7s cubic-bezier(.5, 0, .2, 1) .3s; }
+.xm-wax { position: absolute; left: 50%; top: 60%; width: 112px; height: 112px; margin: -56px 0 0 -56px; background: none; border: 0; cursor: pointer; transition: transform .2s ease; }
+.xm-wax:hover { transform: scale(1.04); }
+.xm-wax:active { transform: scale(.97); }
+.xm-wax span { position: absolute; inset: 0; display: grid; place-items: center; background: #8a2f22; color: #5c1c13; font: 400 58px/1 var(--serif); text-shadow: 0 1px 0 #b4503f; border-radius: 47% 53% 50% 50% / 52% 46% 54% 48%; box-shadow: inset 0 0 0 9px #9a3a2b, inset 0 0 0 11px #6f2318; transition: transform .55s cubic-bezier(.3, .1, .3, 1), opacity .55s ease; }
+.xm-wax span:first-child { clip-path: polygon(0 0, 54% 0, 44% 28%, 57% 52%, 43% 74%, 52% 100%, 0 100%); }
+.xm-wax span:last-child { clip-path: polygon(54% 0, 100% 0, 100% 100%, 52% 100%, 43% 74%, 57% 52%, 44% 28%); }
+.xm-sealed.broken { opacity: 0; }
+.broken .xm-wax span:first-child { transform: translate(-46px, 34px) rotate(-24deg); opacity: 0; }
+.broken .xm-wax span:last-child { transform: translate(46px, 40px) rotate(20deg); opacity: 0; }
+.broken .xm-flap { transform: rotateX(178deg); }
+#xm-inside:focus { outline: none; }
+#xm-inside:focus-visible { outline: 2px solid var(--red); outline-offset: 12px; }
+
+@media (max-width: 820px) {
+  .xm-two, .xm-lists { grid-template-columns: 1fr; }
+  .xm-lists { gap: 56px; }
+  .xm-stack { height: auto; padding-top: 8px; }
+  .xm-picks { grid-template-columns: 1fr 1fr; }
+  .xm-pick > span { padding: 10px; }
+  .xm-names { grid-template-columns: 1fr; }
+  .xm-pause { position: relative; justify-self: start; bottom: auto; padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .xm-sealed, .xm-flap, .xm-wax, .xm-wax span { transition: none; } }

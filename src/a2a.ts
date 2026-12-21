@@ -36,7 +36,7 @@ const SKILLS = [
   {
     id: 'get_record',
     name: 'Track record',
-    description: "Omen's scorecard: every call counted against the price now, by action, conviction and token; and since v2, its closed calls (target hit, invalidated, expired), their average return and a paper book. Nothing deleted.",
+    description: "Omen's scorecard: every call counted against the price now, by action, conviction and token; and since v2, its closed calls (target hit, invalidated, expired), their average return and a paper book. Lists any call number that is missing.",
     tags: ['track-record', 'performance', 'accountability'],
     examples: ["How good are Omen's calls?", "What's Omen's record?"],
   },
@@ -177,7 +177,7 @@ export function summary(skill: string, d: Data): string {
       const t = d.trades ?? {};
       const v = d.v2 ?? {};
       return [
-        `Omen's record: ${d.calls} calls, ${d.deleted ?? 0} deleted. Of ${t.trades} buys and sells, ${t.working} working, ${t.against} against, ${t.flat} flat, ${t.invalidated} invalidated against the price now.`,
+        `Omen's record: ${d.calls} calls on its watchlist${d.missing?.length ? ` (missing: ${d.missing.map((n: number) => `#${n}`).join(', ')})` : ''}. Of ${t.trades} buys and sells, ${t.working} working, ${t.against} against, ${t.flat} flat, ${t.invalidated} invalidated against the price now.`,
         v.closed ? `Since v2, ${v.closed} calls closed: ${v.hit} hit their target, ${v.invalidated} invalidated, ${v.expired} expired; average ${pct((v.avg_return ?? 0) * 100)} at close. Paper book: ${v.pnl >= 0 ? '+' : '-'}$${Math.abs(v.pnl).toFixed(2)} on $${v.closed * v.stake}.` : v.open ? `Since v2, ${v.open} calls are open; none closed yet.` : '',
         `Full scorecard: ${SITE}/record.`,
         nfa,

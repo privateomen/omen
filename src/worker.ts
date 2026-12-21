@@ -37,7 +37,9 @@ import { joinAnswers, parts, runParts } from './scan';
 import { briefing, shares, type PastCall } from './v2';
 import { TOKYO_STOCKS, tokyoView, tradeTokyo } from './tokyo';
 import { body as callBody, description as callDescription, heldBody, page as callPage, title as callTitle, type SharedCall } from './share';
-import { NETWORK, PRICE_USD, facilitators, forUs, paymentRequired, paymentResponse, readPayment, settle, terms, verify, claimPayment, paymentId, releasePayment } from './x402';
+import { NETWORK, PRICE_USD, facilitators, forUs, paymentRequired as challenge, paymentResponse, readPayment, settle, verify, claimPayment, paymentId, releasePayment } from './x402';
+import { inUsd, priceAt, termsFor } from './season';
+import { giftMain, giftPage, listMain, seasonal, wants, type Closed, type Season } from './xmas';
 import { changelogMain, changelogRss } from './changelog';
 import { ENCLAUS_DAILY_CHECKS, enclausKeyCheck, contractCheckFor, latestContractChecks, refreshContracts } from './enclaus';
 import { OCTIO_DAILY_CALLS, octioKeyCheck, checkFor, checkLine, latestChecks, octioLines, saveChecks, verifyTokens, type TokenCheck } from './checks';
@@ -64,6 +66,8 @@ interface Env {
   OCTIO_KEY?: string;
   /** Enclaus partner key, 200 contract checks a day (secret ENCLAUS_KEY; enclaus.ts). Unset = no checks. */
   ENCLAUS_KEY?: string;
+  /** Local preview of the Christmas pieces before their dates (xmas.ts): snow, night or off. Never set in production. */
+  XMAS_PREVIEW?: string;
   /** Omen's own payer wallet for Wafermap checks (secret, wrangler secret put WAFERMAP_PAYER_KEY; wafermap.ts). Unset = no checks. */
   WAFERMAP_PAYER_KEY?: string;
   /** Omen's identity wallet, the agentWallet of ERC-8004 agent 26927, for signing in to Tokyo Futuro's Paper Exchange (tokyo.ts; tools/setup-tokyo-wallet.sh). Holds no funds. Unset = no paper trades. */
@@ -72,6 +76,13 @@ interface Env {
 
 /** How long holders have a scan's calls before they are public. */
 const EARLY_SEC = 30 * 60;
+/** SQL for a call that is not public yet; its one bind is publicCutoff(). heldUntil() is the same test on a row. */
+const HELD = `COALESCE(public_at - ${EARLY_SEC}, CASE WHEN source = 'scan' THEN at END, 0) >= ?`;
+/** When a call opens to everyone, or null when it already is for this cutoff. */
+const heldUntil = (c: { source: string; at: number; public_at?: number | null }, cutoff: number): number | null => {
+  const opens = c.public_at ?? (c.source === 'scan' ? c.at + EARLY_SEC : 0);
+  return opens - EARLY_SEC >= cutoff ? opens : null;
+};
 const WEEK_SEC = 7 * 86_400;
 // Rounds run Monday 00:00 UTC to Monday 00:00 UTC (1970-01-05 was a Monday).
 const ROUND_EPOCH = 4 * 86_400;
@@ -385,7 +396,7 @@ async function markets(env: Env, list: Watchlist): Promise<{ markets: Market[]; 
 
 // ---- Calls ----
 
-type Row = Call & { id: number; at: number; source: string; headline: string | null; closed_at?: number | null; outcome?: 'hit' | 'invalidated' | 'expired' | null; close_price?: number | null; model?: string | null };
+type Row = Call & { id: number; at: number; source: string; headline: string | null; closed_at?: number | null; outcome?: 'hit' | 'invalidated' | 'expired' | null; close_price?: number | null; model?: string | null; public_at?: number | null };
 
 /** A call against the price now: how far it moved, and whether it stands. */
 function judged(c: Row, price: number | null) {
@@ -411,7 +422,7 @@ async function calls(req: Request, env: Env, url: URL): Promise<Response> {
   if (!symbols.length) return json({ calls: [], at: now() });
   const cutoff = await publicCutoff(req);
   const stmt = env.DB.prepare(
-    `SELECT * FROM calls WHERE symbol IN (${symbols.map(() => '?').join(',')}) AND NOT (source = 'scan' AND at >= ?) ORDER BY at DESC, id ASC LIMIT ?`,
+    `SELECT * FROM calls WHERE symbol IN (${symbols.map(() => '?').join(',')}) AND NOT (${HELD}) ORDER BY at DESC, id ASC LIMIT ?`,
   ).bind(...symbols, cutoff, limit);
   const [{ results }, live, held] = await Promise.all([
     stmt.all<Row>(),
@@ -527,7 +538,7 @@ function sideOk(c: Call): boolean {
   return c.action === 'BUY' ? c.target > c.price : c.action === 'SELL' ? c.target < c.price : false;
 }
 
-async function save(env: Env, source: 'scan' | 'ask', answer: string, runAt: number | null): Promise<Row[]> {
+async function save(env: Env, source: 'scan' | 'ask', answer: string, runAt: number | null, publicAt: number | null = null): Promise<Row[]> {
   const at = now();
   const head = headline(answer);
   const { list } = await watchlist(env);
@@ -544,9 +555,9 @@ async function save(env: Env, source: 'scan' | 'ask', answer: string, runAt: num
   const done = await env.DB.batch(
     parsed.map((c) =>
       env.DB.prepare(
-        `INSERT INTO calls (at, source, run_at, symbol, action, price, change_24h, liquidity, volume, entry_lo, entry_hi, invalidation, conviction, why, risk, headline, target, horizon_sec, model)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(at, source, runAt, c.symbol, c.action, c.price, c.change_24h, c.liquidity, c.volume, c.entry_lo, c.entry_hi, c.invalidation, c.conviction, c.why, c.risk, head, sideOk(c) ? c.target : null, sideOk(c) ? c.horizon_sec : null, model),
+        `INSERT INTO calls (at, source, run_at, symbol, action, price, change_24h, liquidity, volume, entry_lo, entry_hi, invalidation, conviction, why, risk, headline, target, horizon_sec, model, public_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(at, source, runAt, c.symbol, c.action, c.price, c.change_24h, c.liquidity, c.volume, c.entry_lo, c.entry_hi, c.invalidation, c.conviction, c.why, c.risk, head, sideOk(c) ? c.target : null, sideOk(c) ? c.horizon_sec : null, model, publicAt),
     ),
   );
   const ids = parsed.map((_, i) => Number(done[i]?.meta?.last_row_id ?? 0));
@@ -602,7 +613,9 @@ async function brief(env: Env, list: Watchlist, only?: string, checks?: TokenChe
     const [live, stock, recent] = await Promise.all([
       markets(env, list).catch(() => null),
       shares(symbols),
-      env.DB.prepare(`SELECT * FROM calls WHERE action != 'WAIT' AND symbol IN (${symbols.map(() => '?').join(',')}) ORDER BY at DESC LIMIT ?`).bind(...symbols, symbols.length * 6).all<Row>(),
+      // An ask is not told of a call still with holders: its answer would repeat it.
+      env.DB.prepare(`SELECT * FROM calls WHERE action != 'WAIT' AND symbol IN (${symbols.map(() => '?').join(',')}) AND NOT (${HELD}) ORDER BY at DESC LIMIT ?`)
+        .bind(...symbols, only ? now() - EARLY_SEC : Number.MAX_SAFE_INTEGER, symbols.length * 6).all<Row>(),
     ]);
     const prices = new Map((live?.markets ?? []).map((m) => [m.symbol, m.price]));
     const past: PastCall[] = recent.results.map((c) => {
@@ -911,6 +924,12 @@ async function closeCalls(env: Env): Promise<void> {
   if (shut.length) await env.DB.batch(shut);
 }
 
+/** Tokyo trades for everyone: none that gives away a call still with holders. */
+async function tokyoPublic(env: Env): Promise<Response> {
+  const { results } = await env.DB.prepare(`SELECT id FROM calls WHERE ${HELD}`).bind(now() - EARLY_SEC).all<{ id: number }>();
+  return json(await tokyoView(env.DB, await getState(env, 'tokyo_identity'), now(), results.map((c) => c.id)));
+}
+
 /** Omen's open scan calls, traded on Tokyo Futuro's Paper Exchange (tokyo.ts). The last outcome is kept in state tokyo_last. */
 async function tokyo(env: Env): Promise<void> {
   if (!env.TOKYO_KEY) return;
@@ -954,6 +973,18 @@ type Asked = { now: Answer; status: number } | { later: Promise<Answer> };
  * tool both come here, under the same limits. Omen's work is kept alive with
  * waitUntil, so a caller that leaves still gets its call saved.
  */
+/**
+ * The call under FRESH_SEC old that can be handed back for this ask, and when the latest one still with holders opens.
+ * A buyer may be handed a call made for another buyer, never a scan call that is still held.
+ */
+async function freshCall(req: Request, env: Env, symbol: string, t: number, paid: boolean): Promise<{ ready: Row | null; opens: number | null }> {
+  const cutoff = await publicCutoff(req);
+  const { results } = await env.DB.prepare('SELECT * FROM calls WHERE symbol = ? AND at > ? ORDER BY at DESC, id DESC').bind(symbol, t - FRESH_SEC).all<Row>();
+  const opens = results.map((c) => heldUntil(c, cutoff)).find((o) => o != null) ?? null;
+  if (paid) return { ready: results.find((c) => c.source === 'ask' || !heldUntil(c, cutoff)) ?? null, opens };
+  return { ready: results[0] && !heldUntil(results[0], cutoff) ? results[0] : null, opens };
+}
+
 async function startAsk(req: Request, env: Env, ctx: ExecutionContext, raw: unknown, paid = false, taskMs?: number): Promise<Asked> {
   const done = (a: Answer, status = 200): Asked => ({ now: a, status });
   const symbol = String(raw || '').trim().replace(/^\$/, '').toUpperCase();
@@ -961,12 +992,11 @@ async function startAsk(req: Request, env: Env, ctx: ExecutionContext, raw: unkn
   if (!(symbol in list)) return done({ error: 'unknown_symbol', message: `Omen calls ${Object.keys(list).join(', ')}.` }, 400);
   const t = now();
 
-  const fresh = await env.DB.prepare('SELECT * FROM calls WHERE symbol = ? AND at > ? ORDER BY at DESC LIMIT 1').bind(symbol, t - FRESH_SEC).first<Row>();
-  if (fresh) {
-    // A scan call still in holders' early window: say when it opens, and do not spend credits making it again.
-    if (fresh.source === 'scan' && fresh.at >= (await publicCutoff(req))) return done({ early: true, symbol, public_at: fresh.at + EARLY_SEC });
-    return done({ call: fresh, fresh: true });
-  }
+  const { ready, opens } = await freshCall(req, env, symbol, t, paid);
+  if (ready) return done({ call: ready, fresh: true });
+  // A call still in holders' early window: say when it opens, and do not spend credits making it again. A buyer gets
+  // one of their own (owner's decision, 15 Dec 2026), kept off the public pages until that window ends.
+  if (opens && !paid) return done({ early: true, symbol, public_at: opens });
   const pending = await env.DB.prepare('SELECT at FROM asks WHERE symbol = ? AND at > ? ORDER BY at DESC LIMIT 1').bind(symbol, t - PENDING_SEC).first<{ at: number }>();
   if (pending) return done({ pending: true, since: pending.at });
 
@@ -976,7 +1006,7 @@ async function startAsk(req: Request, env: Env, ctx: ExecutionContext, raw: unkn
     env.DB.prepare('SELECT COUNT(*) AS n FROM asks WHERE at > ?').bind(t - 86_400).first<{ n: number }>(),
   ]);
   // A paid ask skips the free limits: it pays for itself.
-  const payable = env.FACILITATOR_URL ? ` Or pay ${PRICE_USD} USDG per call over x402: POST omenagent.com/api/ask.` : '';
+  const payable = env.FACILITATOR_URL ? ` Or pay ${inUsd(priceAt(now()))} USDG per call over x402: POST omenagent.com/api/ask.` : '';
   if (!paid && (mine?.n ?? 0) >= PER_VISITOR_HOUR) return done({ error: 'slow_down', message: `Three free asks an hour each. Read the calls below in the meantime.${payable}` }, 429);
   if (!paid && (all?.n ?? 0) >= PER_DAY) return done({ error: 'resting', message: `Omen has answered its free asks for today. Its scans carry on every four hours.${payable}` }, 429);
   if (!env.OMEN_KEY) return done({ error: 'unavailable', message: 'Asking is not open yet.' }, 503);
@@ -988,11 +1018,11 @@ async function startAsk(req: Request, env: Env, ctx: ExecutionContext, raw: unkn
       let r = await runTask(env.OMEN_KEY, askTask(symbol, list, await brief(env, list, symbol), data), taskMs);
       if (!r.ok && r.code === 'invalid_task') r = await runTask(env.OMEN_KEY, askTask(symbol, list, await brief(env, list, symbol, undefined, true), data), taskMs);
       if (!r.ok) return { error: r.code, message: REFUSED[r.code] || 'Omen could not answer just now. Try again shortly.' };
-      let saved = await save(env, 'ask', r.answer, r.run_at);
+      let saved = await save(env, 'ask', r.answer, r.run_at, opens);
       let mine = saved.find((c) => c.symbol === symbol);
       // A call written under a head line of its own: read it again under the chain line the Worker gave it.
       if (!mine && data && /Call:/i.test(r.answer)) {
-        saved = await save(env, 'ask', `${data}\n${r.answer.split('\n').filter((l) => !/^\s*[*_#\s]*[A-Z]{2,12}\b.*\$[\d.,]+/.test(l) || /Call:|Entry:|Why:|Risk:/i.test(l)).join('\n')}`, r.run_at);
+        saved = await save(env, 'ask', `${data}\n${r.answer.split('\n').filter((l) => !/^\s*[*_#\s]*[A-Z]{2,12}\b.*\$[\d.,]+/.test(l) || /Call:|Entry:|Why:|Risk:/i.test(l)).join('\n')}`, r.run_at, opens);
         mine = saved.find((c) => c.symbol === symbol);
       }
       if (!mine) await setState(env, 'ask_last_unreadable', `${new Date().toISOString().slice(0, 16)}Z ${symbol} ${r.answer.slice(0, 1500)}`).catch(() => {});
@@ -1054,8 +1084,14 @@ async function paidEndpoint(req: Request, env: Env, ctx: ExecutionContext, url: 
   if (payment) return paidAsk(req, env, ctx, symbol, payment, { stream: false });
   const to = await payTo(env);
   if (!to) return json({ error: 'payments_unavailable', message: 'Paid asks are not open right now.' }, 503);
-  return paymentRequired(to, 'payment_required', `A fresh call from Omen is ${PRICE_USD} USDG over x402, charged only when it is delivered.`);
+  return paymentRequired(to, 'payment_required', `A fresh call from Omen is ${inUsd(priceAt(now()))} USDG over x402, charged only when it is delivered.`);
 }
+
+/** The 402 at the price now (season.ts), with the usual price beside it while it is lower. */
+const paymentRequired = (to: string, code: string, message: string): Response => {
+  const amount = priceAt(now());
+  return challenge(to, code, message, inUsd(amount) < PRICE_USD ? { regular_price: PRICE_USD } : {}, amount);
+};
 
 /** Studio notes that mean the model cannot run now, not that one answer went wrong. */
 const DOWN_NOTES = /model_too_expensive|agents_unavailable|model_402|no_credits|credits_low|credits_daily_limit/;
@@ -1066,8 +1102,10 @@ const DOWN_WINDOW_SEC = 2 * 3600;
  * the 402 so nobody signs a payment Omen cannot earn. Null = go ahead.
  *  - 400: not a watchlist symbol.
  *  - a public call under 30 minutes old: always ready, it is handed back.
- *  - 503 busy: an ask on this symbol is already running, or the call is still
- *    with holders (both clear within minutes).
+ *  - a scan call still with holders does not stop a buyer: they get a call of
+ *    their own (startAsk). Refusing here for 30 minutes after every scan made
+ *    Octio's health checks pause the listing (14 Dec 2026).
+ *  - 503 busy: an ask on this symbol is already running (clears in minutes).
  *  - 503 resting: credits low, the last two scans failed, or Studio's latest
  *    model run failed for want of the model (DOWN_NOTES), or two of the last
  *    three did, within two hours.
@@ -1080,11 +1118,7 @@ async function paidReady(req: Request, env: Env, raw: unknown): Promise<Response
   const { list } = await watchlist(env);
   if (!(symbol in list)) return no(400, 'unknown_symbol', `Send one of ${Object.keys(list).join(', ')} as symbol.`);
   const t = now();
-  const fresh = await env.DB.prepare('SELECT source, at FROM calls WHERE symbol = ? AND at > ? ORDER BY at DESC LIMIT 1').bind(symbol, t - FRESH_SEC).first<{ source: string; at: number }>();
-  if (fresh) {
-    if (fresh.source === 'scan' && fresh.at >= (await publicCutoff(req))) return no(503, 'busy', `The latest ${symbol} call is with $OMEN holders until it goes public.`, Math.max(60, fresh.at + EARLY_SEC - t));
-    return null;
-  }
+  if ((await freshCall(req, env, symbol, t, true)).ready) return null;
   const pending = await env.DB.prepare('SELECT at FROM asks WHERE symbol = ? AND at > ? ORDER BY at DESC LIMIT 1').bind(symbol, t - PENDING_SEC).first<{ at: number }>();
   if (pending) return no(503, 'busy', `Omen is already making a ${symbol} call.`, Math.max(30, pending.at + PENDING_SEC - t));
   if (!env.OMEN_KEY) return no(503, 'resting', 'Paid asks are not open right now.', 3600);
@@ -1136,13 +1170,14 @@ const PAID_SETTLE_MS = 30_000;
 /** A paid ask's answer, with the x402 receipt as PAYMENT-RESPONSE when it was charged. */
 function paidJson(a: Answer, status: number): Response {
   const receipt = (a.payment as { receipt?: string } | undefined)?.receipt;
-  return Response.json(a, { status, headers: { 'cache-control': 'no-store', ...(receipt ? { 'PAYMENT-RESPONSE': receipt } : {}) } });
+  const { public_at: _, ...call } = (a.call ?? {}) as Partial<Row>;
+  return Response.json(a.call ? { ...a, call } : a, { status, headers: { 'cache-control': 'no-store', ...(receipt ? { 'PAYMENT-RESPONSE': receipt } : {}) } });
 }
 
 async function paidAsk(req: Request, env: Env, ctx: ExecutionContext, symbol: unknown, payment: Record<string, any>, { stream = true } = {}): Promise<Response> {
   const to = await payTo(env);
   if (!to || !env.FACILITATOR_URL) return json({ error: 'payments_unavailable', message: 'Paid asks are not open right now. Nothing was charged.' }, 503);
-  const ours = terms(to);
+  const ours = termsFor(to, payment, now());
   const wrong = forUs(payment, ours);
   if (wrong) return paymentRequired(to, 'payment_invalid', `${wrong} Nothing was charged.`);
   const checked = await verify(facilitators(env.FACILITATOR_URL, env.FACILITATOR_KEY), payment, ours);
@@ -1170,7 +1205,7 @@ async function paidAsk(req: Request, env: Env, ctx: ExecutionContext, symbol: un
     }
     console.log(`[x402] paid ask ${String(symbol)}${l.fresh ? ' (recent call)' : ''} via=${checked.via.name} payer=${s.payer} tx=${s.tx}`);
     track(env, ctx, 'ask_paid');
-    return { ...l, payment: { charged: PRICE_USD, asset: 'USDG', network: NETWORK, tx: s.tx, payer: s.payer, receipt: paymentResponse(s.tx, s.payer) } };
+    return { ...l, payment: { charged: inUsd(ours.amount), asset: 'USDG', network: NETWORK, tx: s.tx, payer: s.payer, receipt: paymentResponse(s.tx, s.payer) } };
   };
   if ('now' in asked) {
     const a = await charge(asked.now);
@@ -1246,12 +1281,54 @@ async function sharedCall(req: Request, env: Env, ctx: ExecutionContext, id: num
     new Response(callPage(tpl, { title, description: desc, url, main }), { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } });
   if (!row) return html('<main class="wrap page"><h1 class="page-title">Not found</h1><p class="page-lede">No call with that link. <a href="/calls">Every call →</a></p></main>', 'Omen: call not found', 'No call with that link.', 404);
   track(env, ctx, 'call_page');
-  if (row.source === 'scan' && row.at >= (await publicCutoff(req))) return html(heldBody(row.symbol, row.at + EARLY_SEC), `Omen: a call on ${row.symbol}`, 'With $OMEN holders first, public soon.');
+  const opens = heldUntil(row, await publicCutoff(req));
+  if (opens) return html(heldBody(row.symbol, opens), `Omen: a call on ${row.symbol}`, 'With $OMEN holders first, public soon.');
   const { list } = await watchlist(env);
   const live = await markets(env, list).catch(() => null);
   const price = live?.markets.find((m) => m.symbol === row.symbol)?.price ?? null;
   const c = { ...judged(row, price), check: await checkFor(env.DB, row.symbol, row.at), wafer: await waferCheckFor(env.DB, row.id), contract: await contractCheckFor(env.DB, row.symbol, row.at) } as unknown as SharedCall;
   return html(callBody(c), callTitle(c), callDescription(c));
+}
+
+// ---- Christmas (season.ts, xmas.ts) ----
+
+const dressed = async (env: Env, season: Season | null, kind: string, o: { title: string; description: string; url: string; main: string }, status = 200): Promise<Response> => {
+  const tpl = await (await env.ASSETS.fetch(new Request('https://omenagent.com/calls'))).text();
+  const html = callPage(tpl, o).replace('data-page="call"', `data-page="${kind}"`);
+  // A gift opens after the season too: its styles and script come with it, the theme does not.
+  const page = season ? html : html.replace('</head>', '<link rel="stylesheet" href="/xmas.css"><script src="/xmas.js" defer></script></head>');
+  return seasonal(new Response(page, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } }), season);
+};
+
+/** /nice: every closed call on the watchlist, by how it closed. */
+async function niceList(env: Env, season: Season): Promise<Response> {
+  const symbols = Object.keys((await watchlist(env)).list);
+  const { results } = await env.DB.prepare(
+    `SELECT id, symbol, action, conviction, price, close_price, outcome, closed_at FROM calls WHERE closed_at IS NOT NULL AND close_price IS NOT NULL AND price > 0 AND symbol IN (${symbols.map(() => '?').join(',')})`,
+  ).bind(...symbols).all<Closed>();
+  return dressed(env, season, 'nice', { title: 'Omen: Naughty or Nice', description: 'Every call Omen closed, on one of two lists. Parcels for the ones that hit their target, coal for the ones that broke.', url: 'https://omenagent.com/nice', main: listMain(results) });
+}
+
+/** /gift: the latest public call on each token, to wrap. */
+async function giftMake(req: Request, env: Env, season: Season): Promise<Response> {
+  const symbols = Object.keys((await watchlist(env)).list);
+  const { results } = await env.DB.prepare(
+    `SELECT * FROM calls WHERE id IN (SELECT MAX(id) FROM calls WHERE symbol IN (${symbols.map(() => '?').join(',')}) AND NOT (${HELD}) GROUP BY symbol) ORDER BY action = 'WAIT', at DESC, id`,
+  ).bind(...symbols, await publicCutoff(req)).all<Row>();
+  return dressed(env, season, 'gift', { title: 'Omen: gift a call', description: "Seal one of Omen's calls in wax and send it to someone.", url: 'https://omenagent.com/gift', main: giftPage(results as unknown as SharedCall[]) });
+}
+
+/** /gift/<id>: that call behind a seal. The same calls /c/<id> shows, on the same terms. */
+async function giftOpen(req: Request, env: Env, id: number, season: Season | null): Promise<Response> {
+  const row = id > 0 ? await env.DB.prepare('SELECT * FROM calls WHERE id = ?').bind(id).first<Row>() : null;
+  const url = `https://omenagent.com/gift/${id}`;
+  if (!row) return dressed(env, season, 'gift', { title: 'Omen: nothing inside', description: 'No call with that link.', url, main: '<main class="wrap page"><h1 class="page-title">Empty</h1><p class="page-lede">There is no call behind this link. <a href="/calls">Every call</a></p></main>' }, 404);
+  const opens = heldUntil(row, await publicCutoff(req));
+  if (opens) return dressed(env, season, 'gift', { title: 'Omen: a sealed call', description: 'Not public yet.', url, main: heldBody(row.symbol, opens) });
+  const { list } = await watchlist(env);
+  const price = (await markets(env, list).catch(() => null))?.markets.find((m) => m.symbol === row.symbol)?.price ?? null;
+  const c = { ...judged(row, price), check: await checkFor(env.DB, row.symbol, row.at), wafer: await waferCheckFor(env.DB, row.id), contract: await contractCheckFor(env.DB, row.symbol, row.at) } as unknown as SharedCall;
+  return dressed(env, season, 'gift', { title: 'A call from Omen, sealed', description: 'Someone sent you a call. Break the seal to read it.', url, main: giftMain(c, !!season) });
 }
 
 // ---- Record ----
@@ -1276,7 +1353,8 @@ const count = (t: Tally, state: string | null) => {
  * The scorecard: every public call on the watchlist, marked the way /api/calls
  * marks them (judged, against the price now), then counted: by action, by token,
  * by conviction, and the best and worst buys and sells as they stand. Waits are
- * counted, not marked. Nothing is left out: no call is ever deleted.
+ * counted, not marked. Calls on tokens that left the watchlist keep their pages
+ * and are only counted, in off_list. `missing` is the call numbers with no row.
  */
 type ModelClosed = { closed: number; hit: number; invalidated: number; expired: number; avg_return: number | null };
 
@@ -1323,15 +1401,21 @@ async function bakeoffView(env: Env, closed: Record<string, ModelClosed>) {
   return { now: plannedModel(env) ?? null, plan: Array.isArray(env.OMEN_MODEL_PLAN) ? env.OMEN_MODEL_PLAN : [], models };
 }
 
+/** Call numbers that have no row: each gap between one id and the next. */
+const missingCalls = (db: D1Database) =>
+  db.prepare('SELECT prev + 1 AS from_id, id - 1 AS to_id FROM (SELECT id, LAG(id, 1, 0) OVER (ORDER BY id) AS prev FROM calls) WHERE id > prev + 1 ORDER BY id LIMIT 50').all<{ from_id: number; to_id: number }>();
+
 async function recordView(req: Request, env: Env): Promise<Response> {
   const cutoff = await publicCutoff(req);
   const { list } = await watchlist(env);
   const symbols = Object.keys(list);
-  const [{ results }, live] = await Promise.all([
-    env.DB.prepare(`SELECT * FROM calls WHERE symbol IN (${symbols.map(() => '?').join(',')}) AND NOT (source = 'scan' AND at >= ?) ORDER BY at ASC`)
+  const [{ results }, live, { results: gaps }, off] = await Promise.all([
+    env.DB.prepare(`SELECT * FROM calls WHERE symbol IN (${symbols.map(() => '?').join(',')}) AND NOT (${HELD}) ORDER BY at ASC`)
       .bind(...symbols, cutoff)
       .all<Row>(),
     markets(env, list).catch(() => null),
+    missingCalls(env.DB),
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM calls WHERE symbol NOT IN (${symbols.map(() => '?').join(',')})`).bind(...symbols).first<{ n: number }>(),
   ]);
   const prices = new Map((live?.markets ?? []).map((m) => [m.symbol, m.price]));
   const calls = results.map((c) => judged(c, prices.get(c.symbol) ?? null));
@@ -1399,7 +1483,8 @@ async function recordView(req: Request, env: Env): Promise<Response> {
     since: calls[0]?.at ?? null,
     v2: { ...graded, bakeoff },
     calls: calls.length,
-    deleted: 0,
+    missing: gaps.flatMap((g) => Array.from({ length: Math.min(50, g.to_id - g.from_id + 1) }, (_, i) => g.from_id + i)),
+    off_list: off?.n ?? 0,
     waits,
     trades: all,
     by_action: byAction,
@@ -1418,7 +1503,7 @@ async function marketsView(req: Request, env: Env): Promise<Response> {
   const [live, { results }] = await Promise.all([
     markets(env, list),
     env.DB.prepare(
-      `WITH v AS (SELECT * FROM calls WHERE NOT (source = 'scan' AND at >= ?))
+      `WITH v AS (SELECT * FROM calls WHERE NOT (${HELD}))
        SELECT c.* FROM v c JOIN (SELECT symbol, MAX(at) AS at FROM v GROUP BY symbol) l ON c.symbol = l.symbol AND c.at = l.at`,
     ).bind(cutoff).all<Row>(),
   ]);
@@ -1447,7 +1532,7 @@ async function askAndWait(req: Request, env: Env, ctx: ExecutionContext, raw: un
   const symbol = String(raw || '').trim().replace(/^\$/, '').toUpperCase();
   for (let i = 0; i < 25; i++) {
     await new Promise((r) => setTimeout(r, 8000));
-    const c = await env.DB.prepare('SELECT * FROM calls WHERE symbol = ? AND at >= ? ORDER BY at DESC LIMIT 1').bind(symbol, since).first<Row>();
+    const c = await env.DB.prepare(`SELECT * FROM calls WHERE symbol = ? AND at >= ? AND NOT (${HELD}) ORDER BY at DESC LIMIT 1`).bind(symbol, since, await publicCutoff(req)).first<Row>();
     if (c) return { call: c, headline: c.headline };
   }
   return { error: 'still_reading', message: 'Omen is still on it. Check its calls in a minute.' };
@@ -1495,7 +1580,7 @@ function mcpTools(req: Request, env: Env, ctx: ExecutionContext): () => Promise<
         title: "Omen's record",
         description:
           "Omen's scorecard: every public call counted against the price now, by action, conviction and token, with the best and worst as they stand; " +
-          'and since v2, its closed calls by outcome (hit, invalidated, expired), their average return, and a paper book ($100 into every closed call). No call is ever deleted.',
+          'and since v2, its closed calls by outcome (hit, invalidated, expired), their average return, and a paper book ($100 into every closed call). `missing` lists call numbers that have no record; `off_list` counts calls on tokens no longer on the watchlist.',
         inputSchema: NO_ARGS,
         annotations: READ,
         run: async () => body(await recordView(req, env)),
@@ -1587,7 +1672,15 @@ export default {
     if (htmlGet && url.hostname === 'chat.omenagent.com' && (url.pathname === '/' || url.pathname === '/chat')) track(env, ctx, 'chat_open');
     if (htmlGet && url.hostname === 'omenagent.com' && ['/', '/calls', '/markets', '/record', '/ask', '/private', '/token'].includes(url.pathname)) track(env, ctx, 'page');
     const shared = /^\/c\/(\d+)$/.exec(url.pathname);
-    if (shared && req.method === 'GET') return await sharedCall(req, env, ctx, Number(shared[1]));
+    // The site itself only: the chat app and the docs keep their own look.
+    const season = url.hostname === 'omenagent.com' ? wants(url, env.XMAS_PREVIEW, now()) : null;
+    if (shared && req.method === 'GET') return seasonal(await sharedCall(req, env, ctx, Number(shared[1])), season);
+    // Christmas (season.ts). A gift keeps opening after the season; the two pages that make and list do not.
+    const gift = /^\/gift\/(\d+)$/.exec(url.pathname);
+    if (gift && req.method === 'GET') return await giftOpen(req, env, Number(gift[1]), season);
+    if (season && req.method === 'GET' && url.pathname === '/gift') return await giftMake(req, env, season);
+    if (season && req.method === 'GET' && url.pathname === '/nice') return await niceList(env, season);
+    if (!season && req.method === 'GET' && (url.pathname === '/gift' || url.pathname === '/nice')) return Response.redirect('https://omenagent.com/record', 302);
     if ((url.pathname === '/mcp' || url.pathname === '/a2a') && req.method === 'POST') {
       const m = ((await req.clone().json().catch(() => null)) as { method?: string } | null)?.method ?? '';
       if (url.pathname === '/mcp' && m === 'tools/call') track(env, ctx, 'mcp');
@@ -1604,22 +1697,29 @@ export default {
     if (url.pathname.startsWith('/.well-known/') && req.method === 'OPTIONS') return new Response(null, { status: 204, headers: A2A_CORS });
     // What has shipped (changelog.ts): a page, and RSS at two addresses.
     if (url.hostname === 'omenagent.com' && (url.pathname === '/changelog.xml' || url.pathname === '/rss.xml')) {
-      return new Response(changelogRss(), { headers: { 'content-type': 'application/rss+xml; charset=utf-8', 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' } });
+      return new Response(changelogRss(now()), { headers: { 'content-type': 'application/rss+xml; charset=utf-8', 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' } });
     }
     if (url.hostname === 'omenagent.com' && (url.pathname === '/changelog' || url.pathname === '/changelog/')) {
       const tpl = await (await env.ASSETS.fetch(new Request('https://omenagent.com/calls'))).text();
-      const html = callPage(tpl, { title: 'Changelog · Omen', description: 'What has shipped on Omen, dated in UTC.', url: 'https://omenagent.com/changelog', main: changelogMain() }).replace('data-page="call"', 'data-page="changelog"');
-      return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+      const html = callPage(tpl, { title: 'Changelog · Omen', description: 'What has shipped on Omen, dated in UTC.', url: 'https://omenagent.com/changelog', main: changelogMain(now()) }).replace('data-page="call"', 'data-page="changelog"');
+      return seasonal(new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } }), season);
     }
     if (url.pathname === '/.well-known/agent-card.json') return wellKnown(agentCard('1.0'));
     if (url.pathname === '/.well-known/agent.json') return wellKnown(agentCard('0.3'));
     if (url.pathname === '/.well-known/agent-registration.json') return wellKnown(registration());
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (!url.pathname.startsWith('/api/')) {
+      if (!season || !htmlGet) return env.ASSETS.fetch(req);
+      // Asked for whole, not "has it changed": the file has not, the season has.
+      const whole = new Headers(req.headers);
+      whole.delete('if-none-match');
+      whole.delete('if-modified-since');
+      return seasonal(await env.ASSETS.fetch(new Request(req.url, { headers: whole })), season, url.pathname === '/');
+    }
     try {
       // API reads from outside the site (the site's own pages fetch with sec-fetch-site: same-origin).
       if (req.method === 'GET' && req.headers.get('sec-fetch-site') !== 'same-origin' && url.pathname !== '/api/usage') track(env, ctx, 'api');
       if (req.method === 'GET' && url.pathname === '/api/usage') return await cached(req, ctx, 60, () => usageView(env));
-      if (req.method === 'GET' && url.pathname === '/api/tokyo') return await cached(req, ctx, 60, async () => json(await tokyoView(env.DB, await getState(env, 'tokyo_identity'), now())));
+      if (req.method === 'GET' && url.pathname === '/api/tokyo') return await cached(req, ctx, 60, () => tokyoPublic(env));
       if (req.method === 'GET' && url.pathname === '/api/health') return await cached(req, ctx, 60, () => health(env));
       if (req.method === 'GET' && url.pathname === '/api/omen') return await cached(req, ctx, 60, standing);
       if (req.method === 'GET' && url.pathname === '/api/markets') {

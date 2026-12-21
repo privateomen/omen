@@ -184,11 +184,17 @@ export async function tradeTokyo(d: TokyoDeps): Promise<string> {
   return log.join('; ') || 'nothing to do';
 }
 
-/** What /api/tokyo shows: this week's trades and how Tokyo saw Omen's identity. */
-export async function tokyoView(db: D1Database, identity: string | null, t: number) {
+/**
+ * What /api/tokyo shows: this week's trades and how Tokyo saw Omen's identity.
+ * `early` is the calls still with holders. A trade that names one, as its own call or as the one that
+ * replaced it, is left out until that call is public; `trades_held` counts them.
+ */
+export async function tokyoView(db: D1Database, identity: string | null, t: number, early: number[]) {
   const week = season(t);
   const { results } = await db.prepare('SELECT at, call_id, symbol, side, usd, reason, ok, error FROM tokyo_trades WHERE season = ? ORDER BY id DESC LIMIT 100').bind(week).all();
+  const wait = new Set(early);
+  const trades = results.filter((r) => !wait.has(Number(r.call_id)) && !wait.has(Number(/replaced by call #(\d+)/.exec(String(r.reason))?.[1])));
   let id: unknown = null;
   try { id = identity ? JSON.parse(identity) : null; } catch { /* kept as null */ }
-  return { venue: 'Tokyo Futuro Paper Exchange (paper cash, real stock prices)', record: TOKYO_RECORD, season: week, stocks: TOKYO_STOCKS, identity: id, trades: results };
+  return { venue: 'Tokyo Futuro Paper Exchange (paper cash, real stock prices)', record: TOKYO_RECORD, season: week, stocks: TOKYO_STOCKS, identity: id, trades_held: results.length - trades.length, trades };
 }

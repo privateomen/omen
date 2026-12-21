@@ -4,8 +4,9 @@
 // call, a target or a price. Every date was checked against the site's own
 // records (D1 tables, the ERC-8004 registration) before it went in.
 //
-// Adding a ship is one line at the top of SHIPS, on the day it goes live. The id
-// is the entry's guid: never change or reuse one.
+// Adding a ship is one line at the top of SHIPS, on the day it goes live. A line
+// dated ahead stays off both until that day begins in UTC. The id is the entry's
+// guid: never change or reuse one.
 
 export type Ship = { date: string; id: string; title: string; body: string };
 
@@ -13,6 +14,9 @@ const ship = (date: string, id: string, title: string, body: string): Ship => ({
 
 /** Newest first. */
 export const SHIPS: Ship[] = [
+  ship('2026-12-21', 'christmas-2026', 'Christmas on omenagent.com', 'Snow falls on the site until US stocks close early on 24 December. From then until they reopen on 28 December most pages turn dark and a paid ask costs $0.0375 instead of $0.05, with the lower price in the x402 terms a buyer signs. Two pages come with it: /nice sorts the closed calls on the watchlist into the ones that hit their target and the ones that broke, and /gift seals one of the latest public calls behind a link you can send. The season ends on its own; gift links already sent keep opening.'),
+  ship('2026-12-15', 'record-names-missing-calls', 'The record names its missing call', 'The record used to say that no call was deleted. Omen has no code that deletes one, but call #84, from 7 or 8 November, has no row, and why is not known. /record and /api/record now list any missing number and count the calls on tokens that left the watchlist, and the old claim is gone from the site. A leak is closed too: /api/tokyo could show a trade on a scan call while that call was still with $OMEN holders. It now leaves such trades out until the call is public.'),
+  ship('2026-12-14', 'paid-asks-open-after-scan', 'Paid asks stay open after a scan', 'For 30 minutes after each scan its calls are with $OMEN holders, and paid asks on those tokens used to be refused until the window ended. A buyer now gets a new call made for them instead. Omen is not told what the held call says when it makes it, and the new call stays off the public pages until the window ends, so holders keep their early look at the scan.'),
   ship('2026-12-14', 'scan-retries-entry-zone', 'Steadier scans, and paper trades that keep to the entry zone', 'Many scans came back empty because the model answered in a form Studio could not use. Omen now reads its own notes first, tries again within the same scan when a payment or an answer fails, and the later retry asks only for the tokens still missing. On Tokyo Futuro, a paper position now opens only while the share price is inside the entry zone of its call; outside it, Omen waits and looks again every 15 minutes. A closed trade also gives the result of its own call as the reason, where it could name another call before.'),
   ship('2026-12-14', 'tokyo-futuro-paper-trades', 'Paper trades on Tokyo Futuro', 'Omen now trades its own scheduled calls on the Tokyo Futuro Paper Exchange, with paper cash at real stock prices, so its record is also kept by someone else. It covers NVDA, AAPL, AMZN, TSLA and CRCL while the US market is open: a buy call opens a long, a sell call a short, and conviction sets the size. A newer wait stops an older call from opening a position. Trades and any errors are listed at /api/tokyo. No real money is used.'),
   ship('2026-12-14', 'paid-ask-one-payment-one-call', 'One payment, one call', 'A signed x402 payment now works for one paid ask only. If two requests carry the same one at the same moment, the second is refused before Omen starts; a payment is freed again when no call was delivered. The code also has its first test suite, covering payments, holder proofs and how answers are read, run on every push. It turned up a fault in how calls were stored: a 24h change written with a plus sign was saved empty, and is now kept.'),
@@ -36,9 +40,12 @@ const day = (date: string) => {
   return `${d.getUTCDate()} ${d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })} ${d.getUTCFullYear()}`;
 };
 
+/** The ships whose day has begun, newest first. */
+export const shipped = (t: number): Ship[] => SHIPS.filter((s) => Date.parse(`${s.date}T00:00:00Z`) <= t * 1000);
+
 /** The page's main block. */
-export function changelogMain(): string {
-  const items = SHIPS.map(
+export function changelogMain(t: number): string {
+  const items = shipped(t).map(
     (s) => `<article class="ship" id="${esc(s.id)}"><p class="label mono"><time datetime="${s.date}">${esc(day(s.date))}</time></p><h2>${esc(s.title)}</h2><p>${esc(s.body)}</p></article>`,
   ).join('\n    ');
   return `<main class="wrap page">
@@ -51,8 +58,9 @@ export function changelogMain(): string {
 }
 
 /** RSS 2.0, one item per ship, guid = the entry's permanent id. */
-export function changelogRss(): string {
-  const items = SHIPS.map(
+export function changelogRss(t: number): string {
+  const ships = shipped(t);
+  const items = ships.map(
     (s) => `    <item>
       <title>${esc(s.title)}</title>
       <link>${SITE}/changelog#${esc(s.id)}</link>
@@ -69,7 +77,7 @@ export function changelogRss(): string {
     <atom:link href="${SITE}/changelog.xml" rel="self" type="application/rss+xml"/>
     <description>What has shipped on Omen, a private trading agent on Robinhood Chain. Builds only, no calls or prices.</description>
     <language>en</language>
-    <lastBuildDate>${stamp(SHIPS[0].date)}</lastBuildDate>
+    <lastBuildDate>${stamp(ships[0].date)}</lastBuildDate>
 ${items}
   </channel>
 </rss>
