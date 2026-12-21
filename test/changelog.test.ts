@@ -13,7 +13,7 @@ describe('changelog', () => {
   });
 
   it('dates the feed by the newest ship it shows', () => {
-    expect(changelogRss(at('2026-12-16T00:00:00Z'))).toContain('<lastBuildDate>Tue, 15 Dec 2026 12:00:00 GMT</lastBuildDate>');
+    expect(changelogRss(at('2026-12-15T09:00:00Z'))).toContain('<lastBuildDate>Tue, 15 Dec 2026 12:00:00 GMT</lastBuildDate>');
   });
 
   it('lists newest first, with every id once', () => {

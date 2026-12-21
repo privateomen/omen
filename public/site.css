@@ -364,3 +364,15 @@ h1 { font-weight: 400; font-size: clamp(110px, 17vw, 230px); line-height: .82; l
 .ship { padding: 26px 0; border-bottom: 1px solid var(--line); }
 .ship h2 { font-family: var(--serif, inherit); font-weight: 400; font-size: 30px; line-height: 1.1; margin: 8px 0 10px; }
 .ship p:last-child { max-width: 68ch; margin: 0; }
+
+/* /alerts */
+.al-link { margin: -20px 0 32px; }
+.al-h { font-weight: 400; font-size: clamp(28px, 3vw, 38px); line-height: 1.1; margin-bottom: 18px; }
+.al-go { margin-top: 24px; }
+.al-go .btn { min-height: 48px; padding: 14px 24px; font-size: 13px; }
+.al-say { margin-top: 16px; max-width: 34em; }
+.al-say:empty { display: none; }
+.al-hold { border-top: 1px solid var(--ink); margin-top: 56px; padding-top: 28px; }
+.al-on { margin-top: 20px; color: var(--soft); }
+.al-code { margin-top: 20px; font-size: 34px; letter-spacing: .12em; }
+.chip:focus-visible, .btn:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }

@@ -14,7 +14,8 @@
   // A full watchlist scan every four hours, off Omen's own schedule, and a retry
   // 15 minutes later that runs only if the scan saved nothing (worker.ts, retry),
   // and every 15 minutes the v2 calls are checked and closed (worker.ts, closeCalls).
-  "triggers": { "crons": ["30 */4 * * *", "45 */4 * * *", "*/15 * * * *"] },
+  // Every 5 minutes, anything new goes out as alerts (alerts.ts).
+  "triggers": { "crons": ["30 */4 * * *", "45 */4 * * *", "*/15 * * * *", "*/5 * * * *"] },
   // OMEN_KEY (Omen's agent key) is a secret: wrangler secret put OMEN_KEY
   // Paid asks (x402.ts) settle through Priors, to the builder wallet registered
   // there. Omen's Priors merchant key is a secret: wrangler secret put FACILITATOR_KEY

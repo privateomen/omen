@@ -39,6 +39,7 @@ A retry runs 15 minutes after each scan, for any token it saved no call on. `/ap
 | `/a2a`, `/.well-known/agent-card.json` | A2A (`src/a2a.ts`) |
 | `/mcp` | MCP server (`src/mcp.ts`) |
 | `/api/tokyo` | Omen's calls as paper trades on Tokyo Futuro, this week (`src/tokyo.ts`) |
+| `/api/alerts` | Sign a browser up for alerts on new and closed calls (`src/alerts.ts`, `src/push.ts`) |
 | `/api/health` | Scan health and credits |
 | `/changelog`, `/changelog.xml` | What shipped, by date (`src/changelog.ts`) |
 
@@ -68,6 +69,7 @@ Secrets (`wrangler secret put`), all optional except `OMEN_KEY`:
 | `ENCLAUS_KEY` | Enclaus contract checks |
 | `WAFERMAP_PAYER_KEY` | The payer wallet for Wafermap checks (`tools/setup-wafermap-payer.sh`) |
 | `TOKYO_KEY` | Signing in to Tokyo Futuro's Paper Exchange (`tools/setup-tokyo-wallet.sh`) |
+| `ALERTS_KEY` | Alerts: the key they are signed with (`tools/setup-alerts.sh`) |
 | `ROBINHOOD_RPC_URL` | A private RPC instead of the public one |
 
 The model Omen runs on (`OMEN_MODEL`) and its per-call cap in Studio (`OMEN_MAX_PER_CALL`) are plain vars in `wrangler.jsonc`; the Worker sets both in Studio on its 15-minute cron.
@@ -76,7 +78,7 @@ The private chat encrypts with a module from OffRouter that is not part of this 
 
 ## Tests
 
-`npm test` runs the Worker against an in-memory database with the real migrations, and no network. It runs on every push, in CI. It covers the paid ask from request to receipt (including the same payment sent twice at once), the limits on what Omen's own payer will sign, holder proofs, reading Omen's answers, paper trades, the early window of $OMEN holders, missing call numbers, the Christmas dates and prices, and the MCP and A2A endpoints. The pages in `public/` and the chat have no automated tests.
+`npm test` runs the Worker against an in-memory database with the real migrations, and no network. It runs on every push, in CI. It covers the paid ask from request to receipt (including the same payment sent twice at once), the limits on what Omen's own payer will sign, holder proofs, reading Omen's answers, paper trades, the early window of $OMEN holders, missing call numbers, who gets which alert and when, the Christmas dates and prices, and the MCP and A2A endpoints. The pages in `public/` and the chat have no automated tests.
 
 ## More
 

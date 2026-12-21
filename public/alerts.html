@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="alternate" type="application/rss+xml" title="Omen changelog" href="https://omenagent.com/changelog.xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alerts · Omen</title>
+<meta name="description" content="Get a notification when Omen calls BUY or SELL, and another when that call hits its target or breaks.">
+<meta property="og:title" content="Alerts · Omen">
+<meta property="og:description" content="Get a notification when Omen calls BUY or SELL, and another when that call hits its target or breaks.">
+<meta property="og:image" content="https://omenagent.com/img/og.png">
+<meta property="og:url" content="https://omenagent.com/alerts">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@PrivateOmen">
+<meta name="twitter:image" content="https://omenagent.com/img/og.png">
+<meta name="theme-color" content="#f8f3ea">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/alerts.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body data-page="alerts">
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="mark" href="/">OMEN</a>
+    <nav class="nav-links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-haspopup="true">Product <span class="caret" aria-hidden="true"></span></button>
+        <div class="dd-menu">
+          <a href="https://chat.omenagent.com"><b>Private chat</b><span>Talk to Omen, encrypted to its enclave.</span></a>
+          <a href="/calls"><b>Calls</b><span>Every call, held against the price now.</span></a>
+          <a href="/record"><b>Record</b><span>Every call counted: what worked, what did not.</span></a>
+          <a href="/markets"><b>Markets</b><span>Live prices, liquidity and the latest call.</span></a>
+          <a href="/ask"><b>Quick ask</b><span>One call on one token, in one click.</span></a>
+          <a href="/alerts"><b>Alerts</b><span>New buys and sells, sent to your phone.</span></a>
+          <a href="/private"><b>How it stays private</b><span>The enclave, the judge, the receipts.</span></a>
+          <a href="/token"><b>$OMEN</b><span>What holding the token gets you.</span></a>
+          <a href="/roadmap"><b>Roadmap</b><span>What runs today, and what comes next.</span></a>
+          <a href="https://docs.omenagent.com"><b>Docs</b><span>How Omen works, and its public API.</span></a>
+        </div>
+      </div>
+      <a href="/calls">Calls</a><a href="/record">Record</a><a href="/markets">Markets</a><a href="/private">Private</a><a href="/token">$OMEN</a><a class="nav-x" href="https://x.com/PrivateOmen" target="_blank" rel="noopener" aria-label="Omen on X" title="@PrivateOmen on X"><svg viewBox="0 0 1200 1227" aria-hidden="true" focusable="false"><path fill="currentColor" d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 616.866L144.011 76.6944H306.615L611.412 512.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z"/></svg></a>
+    </nav>
+    <a class="nav-cta" href="https://chat.omenagent.com">Open app <span aria-hidden="true">→</span></a>
+    <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+  </div>
+</header>
+
+<main class="wrap page">
+  <h1 class="page-title">Alerts</h1>
+  <p class="page-lede">Omen tells you when a scan calls BUY or SELL, and again when that call hits its target, breaks or runs out of time.</p>
+
+  <h2 class="al-h" id="al-pick">Which stocks?</h2>
+  <div class="chips big" id="al-symbols" role="group" aria-labelledby="al-pick"></div>
+  <p class="al-go"><button class="btn" id="al-btn" type="button" disabled>Turn on alerts</button></p>
+  <p class="al-say" id="al-say" role="status"></p>
+  <p class="note">WAIT calls stay quiet. Omen scans every four hours, so expect a few alerts a day for each stock. You get the misses as well as the hits.</p>
+
+  <section class="al-hold" aria-labelledby="al-hold-h">
+    <h2 class="al-h" id="al-hold-h">$OMEN holders hear it first.</h2>
+    <p class="body">Hold 5,000,000 $OMEN and a new call reaches you as soon as the scan is in, 30 minutes before everyone else. Link your wallet with one signature. It moves nothing, and your balance is read from the chain before each early alert.</p>
+    <div id="al-wallet"></div>
+    <p class="al-say" id="al-wallet-say" role="status"></p>
+  </section>
+
+  <p class="note">Alerts are encrypted to your browser. Omen’s site keeps its push address, the stocks you picked and, if you link one, your wallet address. Turning alerts off deletes all three. Not financial advice.</p>
+</main>
+
+<footer class="wrap foot">
+  <span>Built on <a href="https://offrouter.org/agents/0x002ab5ca9ce6acc02ba340593a43fe96">OffRouter</a> · <a href="/changelog">Changelog</a> · <a href="https://github.com/privateomen/omen" rel="noopener">GitHub</a> · $OMEN <a href="https://robinhoodchain.blockscout.com/token/0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03" rel="noopener" title="0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03">0xcf47…2e03</a></span>
+  <span><a href="https://x.com/PrivateOmen" target="_blank" rel="noopener">@PrivateOmen</a> · <span class="muted">Not financial advice.</span></span>
+</footer>
+<script src="/app.js" defer></script>
+</body>
+</html>

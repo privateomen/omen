@@ -41,6 +41,8 @@ import { NETWORK, PRICE_USD, facilitators, forUs, paymentRequired as challenge, 
 import { inUsd, priceAt, termsFor } from './season';
 import { giftMain, giftPage, listMain, seasonal, wants, type Closed, type Season } from './xmas';
 import { changelogMain, changelogRss } from './changelog';
+import { MAX_SUBS, makeCode, sendAlerts, takeCode, type SubRow } from './alerts';
+import { publicKey, readSub, sender, type PushKey } from './push';
 import { ENCLAUS_DAILY_CHECKS, enclausKeyCheck, contractCheckFor, latestContractChecks, refreshContracts } from './enclaus';
 import { OCTIO_DAILY_CALLS, octioKeyCheck, checkFor, checkLine, latestChecks, octioLines, saveChecks, verifyTokens, type TokenCheck } from './checks';
 import { AGENT, STARTING_WATCHLIST, STUDIO, TICKER, askTask, checkPrices, dataLines, headline, parseAnswer, runTask, scanTask, type Call, type TaskResult, type Watchlist } from './omen';
@@ -72,6 +74,8 @@ interface Env {
   WAFERMAP_PAYER_KEY?: string;
   /** Omen's identity wallet, the agentWallet of ERC-8004 agent 26927, for signing in to Tokyo Futuro's Paper Exchange (tokyo.ts; tools/setup-tokyo-wallet.sh). Holds no funds. Unset = no paper trades. */
   TOKYO_KEY?: string;
+  /** The key alerts are signed with (secret, a JWK; push.ts; tools/setup-alerts.sh). Unset = no alerts. Changing it ends every subscription. */
+  ALERTS_KEY?: string;
 }
 
 /** How long holders have a scan's calls before they are public. */
@@ -442,6 +446,82 @@ async function holderStatus(req: Request): Promise<Response> {
   const h = await holderOf(req);
   if (h === 'invalid') return json({ error: 'holder_invalid', message: 'That signature did not check out, or it is more than a day old. Sign again.' }, 400);
   return json({ token: tok, min: HOLDER_MIN, early_sec: EARLY_SEC, ...(h ? h : { wallet: null, balance: null, holder: false }), at: now() });
+}
+
+// ---- Alerts (alerts.ts, push.ts) ----
+
+const pushKey = (env: Env): PushKey | null => (env.ALERTS_KEY ? (JSON.parse(env.ALERTS_KEY) as PushKey) : null);
+
+/** Every five minutes, and right after a scan or a close. */
+const ALERT_CRON = '*/5 * * * *';
+
+async function tellPhones(env: Env): Promise<void> {
+  const key = pushKey(env);
+  if (!key) return;
+  const out = await sendAlerts({
+    db: env.DB,
+    push: sender(key),
+    holders: async (wallets) => {
+      const tok = await launched();
+      if (!tok) throw new Error('token unreadable');
+      const has = await balances(tok, wallets);
+      return new Set(wallets.filter((_, i) => has[i] >= HOLDER_MIN));
+    },
+    now: now(),
+    earlySec: EARLY_SEC,
+  });
+  if (out !== 'nobody to tell' && out !== 'nothing new') console.log(`[alerts] ${out}`);
+}
+
+async function alertsApi(req: Request, env: Env, path: string): Promise<Response> {
+  const key = pushKey(env);
+  if (!key) return json({ error: 'unavailable', message: 'Alerts are not open yet.' }, 503);
+  const symbols = Object.keys((await watchlist(env)).list);
+  if (req.method === 'GET' && path === '/api/alerts') return json({ key: publicKey(key), symbols, early_sec: EARLY_SEC, min: HOLDER_MIN });
+  if (path === '/api/alerts/code' && req.method === 'POST') {
+    const h = await holderOf(req);
+    if (h === 'invalid') return json({ error: 'holder_invalid', message: 'That signature did not check out, or it is more than a day old. Sign again.' }, 400);
+    if (!h?.holder) return json({ error: 'not_a_holder', message: `This wallet holds under ${HOLDER_MIN.toLocaleString('en-US')} $OMEN.` }, 403);
+    return json({ code: await makeCode(env.DB, h.wallet, now()) });
+  }
+  const body = (await req.json().catch(() => null)) as Record<string, any> | null;
+  if (!body || typeof body !== 'object') return json({ error: 'bad_request' }, 400);
+  const kept = (endpoint: unknown) => env.DB.prepare('SELECT * FROM push_subs WHERE endpoint = ?').bind(String(endpoint)).first<SubRow>();
+  const shown = (s: { symbols: string | null; wallet: string | null } | null) => (s ? { on: true, symbols: s.symbols ? JSON.parse(s.symbols) : null, early: !!s.wallet } : { on: false });
+  if (path === '/api/alerts/status' && req.method === 'POST') return json(shown(await kept(body.endpoint)));
+  if (path !== '/api/alerts') return json({ error: 'not_found' }, 404);
+  if (req.method === 'DELETE') {
+    await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(String(body.endpoint)).run();
+    return json({ on: false });
+  }
+  if (req.method !== 'POST') return json({ error: 'not_found' }, 404);
+
+  const sub = readSub(body.subscription);
+  if (!sub) return json({ error: 'bad_subscription', message: 'This browser gave an address alerts cannot be sent to.' }, 400);
+  const picked = Array.isArray(body.symbols) ? symbols.filter((s) => body.symbols.includes(s)) : null;
+  if (picked && !picked.length) return json({ error: 'no_symbols', message: 'Pick at least one stock.' }, 400);
+  const before = await kept(sub.endpoint);
+  let wallet = before?.wallet ?? null;
+  if (body.code) {
+    wallet = await takeCode(env.DB, String(body.code), now());
+    if (!wallet) return json({ error: 'bad_code', message: 'That code is wrong, used or more than ten minutes old. Get a new one.' }, 400);
+  } else {
+    const h = await holderOf(req).catch(() => null);
+    if (h && h !== 'invalid' && h.holder) wallet = h.wallet;
+  }
+  if (!before) {
+    const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM push_subs').first<{ n: number }>())?.n ?? 0;
+    if (n >= MAX_SUBS) return json({ error: 'full', message: 'Alerts are full right now. Try again later.' }, 503);
+    // The first message goes out before anything is kept: an address that does not take it is not a browser.
+    const hello = { title: 'Alerts are on', body: `${picked ? picked.join(', ') : 'Every stock on the watchlist'}. You will hear from me when I call BUY or SELL.`, url: '/alerts', tag: 'hello' };
+    if ((await sender(key)(sub, hello, 600)) !== 'ok') return json({ error: 'push_refused', message: "Your browser's push service did not take the first message. Try again in a minute." }, 502);
+  }
+  const row = { symbols: picked && picked.length < symbols.length ? JSON.stringify(picked) : null, wallet };
+  await env.DB.prepare(
+    `INSERT INTO push_subs (endpoint, p256dh, auth, symbols, wallet, at) VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, symbols = excluded.symbols, wallet = excluded.wallet`,
+  ).bind(sub.endpoint, sub.p256dh, sub.auth, row.symbols, row.wallet, now()).run();
+  return json(shown(row));
 }
 
 const round = (t: number) => Math.floor((t - ROUND_EPOCH) / WEEK_SEC);
@@ -1670,7 +1750,7 @@ export default {
     // The pages people open: counted, by channel only.
     const htmlGet = req.method === 'GET' && (req.headers.get('accept') ?? '').includes('text/html');
     if (htmlGet && url.hostname === 'chat.omenagent.com' && (url.pathname === '/' || url.pathname === '/chat')) track(env, ctx, 'chat_open');
-    if (htmlGet && url.hostname === 'omenagent.com' && ['/', '/calls', '/markets', '/record', '/ask', '/private', '/token'].includes(url.pathname)) track(env, ctx, 'page');
+    if (htmlGet && url.hostname === 'omenagent.com' && ['/', '/calls', '/markets', '/record', '/ask', '/alerts', '/private', '/token'].includes(url.pathname)) track(env, ctx, 'page');
     const shared = /^\/c\/(\d+)$/.exec(url.pathname);
     // The site itself only: the chat app and the docs keep their own look.
     const season = url.hostname === 'omenagent.com' ? wants(url, env.XMAS_PREVIEW, now()) : null;
@@ -1738,6 +1818,7 @@ export default {
         return await ask(req, env, ctx);
       }
       if ((req.method === 'POST' || req.method === 'GET') && url.pathname === '/api/ask/paid') return await paidEndpoint(req, env, ctx, url);
+      if (url.pathname === '/api/alerts' || url.pathname.startsWith('/api/alerts/')) return await alertsApi(req, env, url.pathname);
       if (req.method === 'GET' && url.pathname === '/api/holder') return await holderStatus(req);
       if (req.method === 'GET' && url.pathname === '/api/holder/message') {
         // The exact text to sign, so the page needs no address checksum of its own.
@@ -1761,6 +1842,8 @@ export default {
 
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     useRpc(env.ROBINHOOD_RPC_URL);
+    const phones = () => tellPhones(env).catch((e) => console.error('[alerts]', e));
+    if (event.cron === ALERT_CRON) return ctx.waitUntil(phones());
     if (event.cron === GRADE_CRON) {
       ctx.waitUntil(syncModel(env).catch((e) => console.error('[model]', e)));
       ctx.waitUntil(syncLimit(env).catch((e) => console.error('[limit]', e)));
@@ -1787,10 +1870,10 @@ export default {
         await refreshContracts(env.DB, env.ENCLAUS_KEY, issuer, now(), take);
       })().catch((e) => console.error('[enclaus]', e)));
       // Calls close first, so a closed call's paper position on Tokyo closes in the same tick.
-      return ctx.waitUntil(closeCalls(env).catch((e) => console.error('[close]', e)).then(() => tokyo(env)));
+      return ctx.waitUntil(closeCalls(env).catch((e) => console.error('[close]', e)).then(() => Promise.all([tokyo(env), phones()])).then(() => undefined));
     }
-    if (event.cron !== SCAN_CRON) return ctx.waitUntil(retry(env).catch((e) => console.error('[retry]', e)));
+    if (event.cron !== SCAN_CRON) return ctx.waitUntil(retry(env).catch((e) => console.error('[retry]', e)).then(phones));
     // A closed week's winner joins first, so this very scan calls it.
-    ctx.waitUntil(promote(env).catch((e) => console.error('[promote]', e)).then(() => scan(env)));
+    ctx.waitUntil(promote(env).catch((e) => console.error('[promote]', e)).then(() => scan(env)).then(phones));
   },
 };

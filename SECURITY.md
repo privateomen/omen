@@ -36,10 +36,13 @@ If settlement itself fails after the call was made, the buyer keeps the call and
 |---|---|
 | `OMEN_KEY` | Run tasks on Omen and change its Studio settings. It cannot move Omen's wallet |
 | `WAFERMAP_PAYER_KEY` | Spend the small balance in that wallet. The code pays only Wafermap's pinned treasury, at most $0.02 a check and 12 checks a day |
+| `ALERTS_KEY` | Sign alerts as Omen. Sending one still needs a browser's address and keys, which are in the database |
 | `TOKYO_KEY` | Sign in to a paper-trading venue as Omen. The wallet holds no funds |
 | `FACILITATOR_KEY`, `ENCLAUS_KEY`, `OCTIO_KEY` | Use up Omen's quota with those services |
 
 **Private chat** ([`web/chat.ts`](web/chat.ts)). Messages are encrypted in the browser to the enclave's key and go to OffRouter, not to this Worker. You trust the page you were served, OffRouter's enclave, and the hardware under it.
+
+**Alerts** ([`src/alerts.ts`](src/alerts.ts)). Kept for each browser: its push address and keys, the stocks picked and, if a holder linked one, the wallet address. Turning alerts off deletes the row. The Worker sends only to the browsers' own push services (`readSub`), and a new address is kept only after it has taken a first message. Linking a wallet needs a holder proof, or a one-use code made with one; the balance is read again before each early alert.
 
 **Rate limits.** Free asks: three an hour per visitor and 30 a day in all, counted in D1 by a hash of address and day; the address itself is not stored, though a hash of an IPv4 address can be guessed by trying them all. Past that a call has to be paid for.
 

@@ -233,6 +233,151 @@ async function callsPage() {
   setInterval(load, 60_000);
 }
 
+// ---- Alerts ----
+
+async function alertsPage() {
+  const btn = $('al-btn'), say = (t) => { $('al-say').textContent = t; }, sayWallet = (t) => { $('al-wallet-say').textContent = t; };
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const post = async (path, body, method = 'POST') => {
+    const res = await fetch(path, { method, headers: { 'content-type': 'application/json', ...proofHeader() }, body: JSON.stringify(body) });
+    const d = await res.json().catch(() => ({}));
+    if (d.error === 'holder_invalid') dropProof();
+    if (!res.ok) throw new Error(d.message || 'That did not work. Try again in a minute.');
+    return d;
+  };
+
+  let info, sub = null, state = { on: false }, picked = null; // picked: null = the whole watchlist
+  try {
+    info = await get('/api/alerts');
+  } catch {
+    say('Alerts are not answering just now. Try again in a few minutes.');
+    return;
+  }
+
+  const draw = (busy = false) => {
+    $('al-symbols').replaceChildren(...['All', ...info.symbols].map((s) => {
+      const on = s === 'All' ? !picked : !!picked?.has(s);
+      const b = el(`button.chip${on ? '.on' : ''}`, { type: 'button', disabled: busy || !can }, s);
+      b.setAttribute('aria-pressed', String(on));
+      b.onclick = async () => {
+        if (s === 'All') picked = null;
+        else {
+          const next = new Set(picked ?? []);
+          if (!next.delete(s)) next.add(s);
+          picked = next.size && next.size < info.symbols.length ? next : null;
+        }
+        draw();
+        [...$('al-symbols').children].find((c) => c.textContent === s)?.focus();
+        if (state.on) await save('Saved.');
+      };
+      return b;
+    }));
+    btn.disabled = busy || !can;
+    btn.textContent = state.on ? 'Turn off alerts' : 'Turn on alerts';
+    btn.classList.toggle('ghost', !!state.on);
+    wallet();
+  };
+
+  const save = async (done, code) => {
+    try {
+      state = await post('/api/alerts', { subscription: sub.toJSON(), symbols: picked ? [...picked] : null, code });
+      say(done);
+      return true;
+    } catch (e) {
+      (code ? sayWallet : say)(e.message);
+      return false;
+    }
+  };
+
+  const on = async () => {
+    // Asked first, straight from the tap: browsers refuse a prompt that comes later.
+    const allowed = await Notification.requestPermission();
+    if (allowed !== 'granted') return say(allowed === 'denied' ? 'Notifications are blocked for this site. Allow them in your browser’s settings, then come back.' : 'Your browser needs your OK before Omen can send anything.');
+    const reg = await navigator.serviceWorker.register('/alerts-sw.js');
+    await navigator.serviceWorker.ready;
+    const key = bytes(info.key);
+    sub = await reg.pushManager.getSubscription();
+    // Made for an older key: useless now, so start over.
+    if (sub?.options?.applicationServerKey && String(new Uint8Array(sub.options.applicationServerKey)) !== String(key)) { await sub.unsubscribe(); sub = null; }
+    sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    await save('On. The first one is on its way to this device now.');
+  };
+
+  const off = async () => {
+    await post('/api/alerts', { endpoint: sub.endpoint }, 'DELETE');
+    await sub.unsubscribe().catch(() => {});
+    sub = null;
+    state = { on: false };
+    say('Off. Your choices are deleted.');
+  };
+
+  btn.onclick = async () => {
+    say(state.on ? 'Turning off…' : 'Turning on…');
+    draw(true);
+    try { await (state.on ? off() : on()); } catch (e) { say(e?.message || 'That did not work. Try again in a minute.'); }
+    draw();
+  };
+
+  // The wallet is often in another browser than the phone's own: sign there, carry a code here.
+  const wallet = () => {
+    const box = $('al-wallet');
+    if (state.early) return box.replaceChildren(el('p.al-on', 'Linked. Early alerts come to this device while the wallet holds enough.'));
+    const parts = [];
+    if (window.ethereum) {
+      const sign = el('button.btn', { type: 'button' }, state.on ? 'Sign to link' : 'Sign and get a code');
+      sign.onclick = async () => {
+        sayWallet('');
+        sign.disabled = true;
+        try {
+          if (!proof()) await signIn();
+          if (state.on) {
+            const h = await get('/api/holder');
+            if (!h.holder) throw new Error(`That wallet holds ${whole(h.balance ?? 0)} $OMEN. Early alerts need ${whole(h.min)}.`);
+            if (await save('Saved.')) { draw(); sayWallet(''); return; }
+          } else {
+            const { code } = await post('/api/alerts/code', {});
+            box.replaceChildren(el('p.al-code.mono', `${code.slice(0, 4)} ${code.slice(4)}`));
+            sayWallet('Open this page on the phone that should get the alerts, turn them on, and type this code. It works once, for ten minutes.');
+            return;
+          }
+        } catch (e) {
+          sayWallet(e?.code === 4001 ? 'Signing was cancelled.' : e?.message || 'Could not sign in.');
+        }
+        sign.disabled = false;
+      };
+      parts.push(el('p.al-go', sign));
+    }
+    if (state.on) {
+      const input = el('input', { id: 'al-code', autocomplete: 'off', spellcheck: false, maxLength: 12, placeholder: 'ABCD 2345' });
+      const form = el('form.tk-form', el('label', { htmlFor: 'al-code' }, window.ethereum ? 'Wallet on another device? Type its code:' : 'Open this page in the browser with your wallet, sign, and type the code it gives you:'),
+        el('div.tk-row', input, el('button.btn', { type: 'submit' }, 'Link')));
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        if (!input.value.trim()) return input.focus();
+        sayWallet('Checking…');
+        if (await save('Saved.', input.value)) { sayWallet(''); draw(); }
+      };
+      parts.push(form);
+    }
+    if (!parts.length) parts.push(el('p.al-on', can ? 'Turn on alerts first. Then you can link a wallet here.' : 'Open this page in the browser with your wallet to get a code for your phone.'));
+    box.replaceChildren(...parts);
+  };
+
+  if (!can) say(ios ? 'On iPhone and iPad, add this page to your Home Screen first: tap Share, then Add to Home Screen. Open Omen from there and turn alerts on.' : 'This browser cannot receive alerts. Open this page in Chrome, Edge, Firefox or Safari.');
+  else {
+    const reg = await navigator.serviceWorker.getRegistration('/alerts').catch(() => null);
+    sub = (await reg?.pushManager.getSubscription().catch(() => null)) ?? null;
+    if (sub) {
+      state = await post('/api/alerts/status', { endpoint: sub.endpoint }).catch(() => ({ on: false }));
+      if (state.symbols) picked = new Set(state.symbols);
+      if (state.on) say('On for this device.');
+    }
+  }
+  draw();
+}
+
 // ---- Markets ----
 
 async function marketsPage() {
@@ -678,7 +823,7 @@ async function privatePage() {
   } catch {}
 }
 
-({ home, calls: callsPage, record: recordPage, markets: marketsPage, ask: askPage, token: tokenPage, roadmap: roadmapPage, private: privatePage })[PAGE]?.();
+({ home, calls: callsPage, record: recordPage, markets: marketsPage, ask: askPage, alerts: alertsPage, token: tokenPage, roadmap: roadmapPage, private: privatePage })[PAGE]?.();
 
 // The page we are on, underlined in the nav.
 document.querySelectorAll('.nav-links > a').forEach((a) => { if (a.getAttribute('href') === `/${PAGE}`) a.setAttribute('aria-current', 'page'); });

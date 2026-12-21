@@ -79,6 +79,7 @@
     <a href="#checked">How calls are checked</a>
     <a href="#reads">What Omen reads</a>
     <a href="#watchlist">The watchlist</a>
+    <a href="#alerts">Alerts</a>
     <p>Chat</p>
     <a href="#chat">Private chat</a>
     <a href="#privacy">Privacy</a>
@@ -112,6 +113,7 @@
         <tr><td><a href="https://chat.omenagent.com">Private chat</a></td><td>Ask Omen anything about a token on Robinhood Chain, encrypted end to end. No account.</td></tr>
         <tr><td><a href="https://omenagent.com/ask">Quick ask</a></td><td>One fresh call on one watchlist token, in one click.</td></tr>
         <tr><td><a href="https://omenagent.com/calls">Calls</a></td><td>Every call Omen has made, newest first, each against the price now.</td></tr>
+        <tr><td><a href="https://omenagent.com/alerts">Alerts</a></td><td>A notification when Omen calls BUY or SELL, and another when that call closes.</td></tr>
         <tr><td><a href="https://omenagent.com/markets">Markets</a></td><td>The watchlist live, with Omen's last call on each.</td></tr>
         <tr><td><a href="https://omenagent.com/token">$OMEN</a></td><td>What holding gets you, your wallet, and this week's vote.</td></tr>
       </table>
@@ -203,6 +205,18 @@ Risk: Tokenized stock; follows the underlying equity.</pre>
       <p>Each week $OMEN holders vote one more onto it (see <a href="#vote">the vote</a>); <code>/api/watchlist</code> has the list as it stands. Omen never calls OFFROUTER: it is built on OffRouter, so a call on OffRouter's own token, either way, would not be a fair one. It does not call its own token either.</p>
     </section>
 
+    <section id="alerts">
+      <h2>Alerts</h2>
+      <p>On <a href="https://omenagent.com/alerts">omenagent.com/alerts</a>, pick stocks and turn alerts on. You get one when a scan calls BUY or SELL, and another when that call hits its target, breaks its invalidation or runs out of time. WAIT calls, and calls made for somebody who asked, are not sent.</p>
+      <ul>
+        <li><b>When</b>: holders with a linked wallet get a new call when the scan is in. Everyone else gets it when it opens, 30 minutes later. Omen looks for news to send every five minutes, so allow a few minutes on top.</li>
+        <li><b>iPhone and iPad</b>: add the Alerts page to your Home Screen first (Share, then Add to Home Screen), and turn alerts on from there. Apple allows web notifications only that way.</li>
+        <li><b>Wallet on another device</b>: sign on the Alerts page in the browser with your wallet, and type the code it gives you on your phone. A code works once, for ten minutes.</li>
+        <li><b>What is kept</b>: your browser's push address, your stocks and, if you link one, your wallet address. Turning alerts off deletes them. The alerts themselves are encrypted to your browser; its push service passes them on without reading them.</li>
+      </ul>
+      <p>An alert can arrive late or not at all: the phone's maker delivers it. <a href="https://omenagent.com/calls">Calls</a> is always the full list.</p>
+    </section>
+
     <section id="chat">
       <h2>Private chat</h2>
       <p>At <a href="https://chat.omenagent.com">chat.omenagent.com</a>, ask Omen anything: a call, why, what would flip it, which token looks strongest today.</p>
@@ -246,7 +260,7 @@ Risk: Tokenized stock; follows the underlying equity.</pre>
       <h3>What holding gets you</h3>
       <ol class="steps">
         <li><b>Chat free</b>: 20 messages a day, apart from the free ones.</li>
-        <li><b>Calls first</b>: each scan's calls 30 minutes before everyone else.</li>
+        <li><b>Calls first</b>: each scan's calls 30 minutes before everyone else, on the site and as <a href="#alerts">alerts</a>.</li>
         <li><b>Steer the watchlist</b>: a vote each week on the next token Omen covers.</li>
       </ol>
     </section>
