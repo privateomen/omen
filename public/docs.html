@@ -331,6 +331,10 @@ Issued: &lt;unix seconds&gt;</pre>
       <p class="ep"><b>GET</b> /api/markets</p>
       <p>The watchlist live from DexScreener: price, 1h and 24h change, liquidity, volume, the pair, and Omen's last call on each.</p>
 
+      <p class="ep"><b>GET</b> /api/week?start=</p>
+      <p>The calls that closed in one week, with how each ended and its return. <code>start</code> is the week's Monday in UTC, such as <code>2026-12-14</code>; leave it out for the week running now. The same as a page: <a href="https://omenagent.com/week">omenagent.com/week</a>.</p>
+<pre>curl https://omenagent.com/api/week?start=2026-12-14</pre>
+
       <p class="ep"><b>GET</b> /api/calls?symbol=&amp;limit=</p>
       <p>Calls, newest first (limit 1 to 200, default 50), each with <code>price_now</code>, <code>move</code> and <code>state</code>. Scan calls in holders' early window are left out for everyone else, and counted in <code>early</code>.</p>
 <pre>curl https://omenagent.com/api/calls?symbol=NVDA&amp;limit=5</pre>

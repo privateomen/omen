@@ -5,6 +5,7 @@
 //   GET  /api/watchlist the tokens Omen calls: the ten it started with, then each week's winner
 //   GET  /api/markets   the watchlist, live from DexScreener, with Omen's last call on each
 //   GET  /api/calls     Omen's calls, newest first, each against the price now (?symbol=, ?limit=)
+//   GET  /api/week      the calls that closed in one week (week.ts)
 //   GET  /api/record    the scorecard: every call counted by action, token and conviction, best and worst
 //   GET  /api/usage     how much Omen is used, by channel (usage table): how many, never who
 //   GET  /api/health    whether scans are landing: the last scan, failed slots in a row, credits
@@ -34,8 +35,10 @@ import { HOLDER_MIN, RPC, balances, holderMessage, readProof, useRpc } from './h
 import { CORS as A2A_CORS, agentCard, serveA2A } from './a2a';
 import { MCP_VERSIONS, serveMcp, type McpTool } from './mcp';
 import { joinAnswers, parts, runParts } from './scan';
-import { briefing, shares, type PastCall } from './v2';
+import { briefing, calibration, fitted, shares, type Graded, type PastCall } from './v2';
+import { loadWeek, readWeek, weekDescription, weekMain, weekStart, weekTitle } from './week';
 import { TOKYO_STOCKS, tokyoView, tradeTokyo } from './tokyo';
+import { COMPUTE_FOR, h100 } from './flopx';
 import { body as callBody, description as callDescription, heldBody, page as callPage, title as callTitle, type SharedCall } from './share';
 import { NETWORK, PRICE_USD, facilitators, forUs, paymentRequired as challenge, paymentResponse, readPayment, settle, verify, claimPayment, paymentId, releasePayment } from './x402';
 import { inUsd, priceAt, termsFor } from './season';
@@ -682,6 +685,17 @@ function octioCounter(env: Env) {
   };
 }
 
+/** Every closed BUY and SELL, counted by action and conviction, for the brief. */
+async function gradedCalls(db: D1Database, cutoff: number): Promise<Graded[]> {
+  const { results } = await db.prepare(
+    `SELECT action, conviction, COUNT(*) AS closed, SUM(outcome = 'hit') AS hit, SUM(outcome = 'invalidated') AS invalidated, SUM(outcome = 'expired') AS expired,
+       AVG((close_price / price - 1) * CASE action WHEN 'BUY' THEN 1 ELSE -1 END) AS avg
+     FROM calls WHERE closed_at IS NOT NULL AND close_price IS NOT NULL AND price > 0 AND action != 'WAIT' AND conviction IS NOT NULL AND NOT (${HELD})
+     GROUP BY action, conviction`,
+  ).bind(cutoff).all<Graded>();
+  return results;
+}
+
 /**
  * v2: what a scan or an ask is told besides the chain: the real shares and the
  * US session, and Omen's own last calls on each token, as they went. Empty if
@@ -691,12 +705,14 @@ function octioCounter(env: Env) {
 async function brief(env: Env, list: Watchlist, only?: string, checks?: TokenCheck[], lean = false, room = TASK_ROOM): Promise<string> {
   try {
     const symbols = only ? [only] : Object.keys(list);
-    const [live, stock, recent] = await Promise.all([
+    const cutoff = only ? now() - EARLY_SEC : Number.MAX_SAFE_INTEGER;
+    const [live, stock, recent, graded] = await Promise.all([
       markets(env, list).catch(() => null),
       shares(symbols),
       // An ask is not told of a call still with holders: its answer would repeat it.
       env.DB.prepare(`SELECT * FROM calls WHERE action != 'WAIT' AND symbol IN (${symbols.map(() => '?').join(',')}) AND NOT (${HELD}) ORDER BY at DESC LIMIT ?`)
-        .bind(...symbols, only ? now() - EARLY_SEC : Number.MAX_SAFE_INTEGER, symbols.length * 6).all<Row>(),
+        .bind(...symbols, cutoff, symbols.length * 6).all<Row>(),
+      gradedCalls(env.DB, cutoff).catch(() => [] as Graded[]),
     ]);
     const prices = new Map((live?.markets ?? []).map((m) => [m.symbol, m.price]));
     const past: PastCall[] = recent.results.map((c) => {
@@ -707,7 +723,7 @@ async function brief(env: Env, list: Watchlist, only?: string, checks?: TokenChe
     // An ask uses the latest scan's issuer check of its token.
     const issuer = checks ?? (only ? [await checkFor(env.DB, only, now())].filter((c): c is TokenCheck => !!c) : []);
     // lean: without the outside data, for a retry after Studio refused the full task (invalid_task, 9 Dec 2026).
-    const base = [briefing(sub, prices, stock, past), lean ? '' : checkLine(issuer)].filter(Boolean).join('\n');
+    const base = fitted((each) => briefing(sub, prices, stock, past, each), lean ? '' : checkLine(issuer), calibration(graded), room);
     const extra = lean ? '' : await octioLines(env.OCTIO_KEY, symbols, octioCounter(env), room - base.length - 1).catch(() => '');
     return [base, extra].filter(Boolean).join('\n');
   } catch (e) {
@@ -750,7 +766,7 @@ async function scan(env: Env, only?: string[]): Promise<void> {
       return {
         startLean,
         full: async () => scanTask(sub, await brief(env, sub, undefined, mine, false, TASK_MAX - scanTask(sub, '', data).length - 2), data),
-        lean: async () => scanTask(sub, await brief(env, sub, undefined, mine, true), data),
+        lean: async () => scanTask(sub, await brief(env, sub, undefined, mine, true, TASK_MAX - scanTask(sub, '', data).length - 2), data),
       };
     }),
     (task) => runTask(env.OMEN_KEY!, task),
@@ -1367,7 +1383,7 @@ async function sharedCall(req: Request, env: Env, ctx: ExecutionContext, id: num
   const { list } = await watchlist(env);
   const live = await markets(env, list).catch(() => null);
   const price = live?.markets.find((m) => m.symbol === row.symbol)?.price ?? null;
-  const c = { ...judged(row, price), check: await checkFor(env.DB, row.symbol, row.at), wafer: await waferCheckFor(env.DB, row.id), contract: await contractCheckFor(env.DB, row.symbol, row.at), quotable: quotable(row, now()) } as unknown as SharedCall;
+  const c = { ...judged(row, price), check: await checkFor(env.DB, row.symbol, row.at), wafer: await waferCheckFor(env.DB, row.id), contract: await contractCheckFor(env.DB, row.symbol, row.at), quotable: quotable(row, now()), compute: COMPUTE_FOR.has(row.symbol) ? await h100(now(), ctx) : null } as unknown as SharedCall;
   return html(callBody(c), callTitle(c), callDescription(c));
 }
 
@@ -1605,17 +1621,19 @@ async function recordView(req: Request, env: Env): Promise<Response> {
 async function marketsView(req: Request, env: Env): Promise<Response> {
   const cutoff = await publicCutoff(req);
   const { list } = await watchlist(env);
-  const [live, { results }] = await Promise.all([
+  const [live, { results }, gpu] = await Promise.all([
     markets(env, list),
     env.DB.prepare(
       `WITH v AS (SELECT * FROM calls WHERE NOT (${HELD}))
        SELECT c.* FROM v c JOIN (SELECT symbol, MAX(at) AS at FROM v GROUP BY symbol) l ON c.symbol = l.symbol AND c.at = l.at`,
     ).bind(cutoff).all<Row>(),
+    h100(now()),
   ]);
   // No prices: an error, so the shared cache never keeps an empty table.
   if (!live) return json({ error: 'markets_unavailable' }, 503);
   const last = new Map(results.map((c) => [c.symbol, c]));
-  return json({ markets: live.markets.map((m) => ({ ...m, call: last.has(m.symbol) ? judged(last.get(m.symbol)!, m.price) : null })), prices_at: live.at, at: now() });
+  // compute: FLOPX's GPU rental price, background for the reader, never an input to a call (flopx.ts).
+  return json({ markets: live.markets.map((m) => ({ ...m, call: last.has(m.symbol) ? judged(last.get(m.symbol)!, m.price) : null, ...(gpu && COMPUTE_FOR.has(m.symbol) ? { compute: gpu } : {}) })), prices_at: live.at, at: now() });
 }
 
 async function watchlistView(env: Env): Promise<Response> {
@@ -1750,6 +1768,24 @@ function registration() {
   };
 }
 
+// ---- The week (week.ts) ----
+
+/** One week of closed calls, as everyone sees it: never one still with holders. Null for a week that is not one. */
+async function weekOf(env: Env, start: number | null) {
+  if (start == null) return null;
+  const { list } = await watchlist(env);
+  return loadWeek(env.DB, Object.keys(list), start, now(), HELD, now() - EARLY_SEC);
+}
+
+async function weekPage(env: Env, asked: string | undefined, season: Season | null): Promise<Response> {
+  const w = await weekOf(env, asked ? readWeek(asked, now()) : weekStart(now()));
+  if (!w) return Response.redirect('https://omenagent.com/week', 302);
+  const first = (await env.DB.prepare('SELECT MIN(closed_at) AS at FROM calls WHERE closed_at IS NOT NULL').first<{ at: number | null }>())?.at;
+  const tpl = await (await env.ASSETS.fetch(new Request('https://omenagent.com/calls'))).text();
+  const html = callPage(tpl, { title: weekTitle(w), description: weekDescription(w), url: `https://omenagent.com/week/${w.start}`, main: weekMain(w, first ? new Date(weekStart(first) * 1000).toISOString().slice(0, 10) : null) }).replace('data-page="call"', 'data-page="week"');
+  return seasonal(new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } }), season);
+}
+
 const wellKnown = (body: unknown) => Response.json(body, { headers: { ...A2A_CORS, 'cache-control': 'public, max-age=300' } });
 
 // ---- Routing ----
@@ -1809,6 +1845,11 @@ export default {
       const html = callPage(tpl, { title: 'Changelog · Omen', description: 'What has shipped on Omen, dated in UTC.', url: 'https://omenagent.com/changelog', main: changelogMain(now()) }).replace('data-page="call"', 'data-page="changelog"');
       return seasonal(new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } }), season);
     }
+    const week = /^\/week(?:\/([\d-]+))?\/?$/.exec(url.pathname);
+    if (week && req.method === 'GET' && url.hostname === 'omenagent.com') {
+      if (htmlGet) track(env, ctx, 'page');
+      return await weekPage(env, week[1], season);
+    }
     if (url.pathname === '/.well-known/agent-card.json') return wellKnown(agentCard('1.0'));
     if (url.pathname === '/.well-known/agent.json') return wellKnown(agentCard('0.3'));
     if (url.pathname === '/.well-known/agent-registration.json') return wellKnown(registration());
@@ -1836,6 +1877,13 @@ export default {
       if (req.method === 'GET' && url.pathname === '/api/record') {
         const make = () => recordView(req, env);
         return req.headers.get('x-omen-holder') ? await make() : await cached(req, ctx, 60, make);
+      }
+      if (req.method === 'GET' && url.pathname === '/api/week') {
+        return await cached(req, ctx, 60, async () => {
+          const asked = url.searchParams.get('start');
+          const w = await weekOf(env, asked ? readWeek(asked, now()) : weekStart(now()));
+          return w ? json(w) : json({ error: 'bad_week', message: 'start is a Monday in UTC that has begun, such as 2026-12-14' }, 400);
+        });
       }
       if (req.method === 'GET' && url.pathname === '/api/calls') return await calls(req, env, url);
       if (req.method === 'GET' && url.pathname === '/api/quote') return await quote(req, env, ctx, url);
