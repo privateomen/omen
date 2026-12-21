@@ -24,7 +24,7 @@ Nothing Omen says is financial advice.
 2. Each watchlist token is checked against its issuer's own list by Proof of Stock (`src/checks.ts`). Tokens that are not stock tokens also get a contract check by Enclaus, at most once a day (`src/enclaus.ts`).
 3. The Worker reads each token's deepest pair from the chain and builds the task: the numbers, the US session, the gap to the real share, and Omen's own record on each token (`src/v2.ts`, `src/omen.ts`).
 4. Omen answers in its call format. The Worker parses it, drops any call whose price is far from the live one, and saves the rest (`src/omen.ts`, `parseAnswer`, `checkPrices`).
-5. Before a BUY or SELL is saved, Omen can pay Wafermap over x402 for one check of the token, up to 12 a UTC day (`src/wafermap.ts`).
+5. Before a BUY or SELL is saved, Omen can pay Wafermap over x402 for one check of the token, up to 12 a UTC day (`src/wafermap.ts`). While the call runs, its page shows a live swap quote from Stoa (`src/stoa.ts`). It is not part of the call, and the swap is made on Stoa.
 6. Every 15 minutes open calls are checked against the price and closed: target hit, invalidated or expired (`closeCalls`).
 
 A retry runs 15 minutes after each scan, for any token it saved no call on. `/api/health` answers 503 once two scan slots in a row save nothing.

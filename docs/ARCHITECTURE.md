@@ -30,6 +30,7 @@ The private chat never passes through the Worker.
 | `src/x402.ts` | Payment terms, verify and settle with failover, one payment for one call |
 | `src/holder.ts` | Holder proofs and $OMEN balances |
 | `src/checks.ts`, `src/enclaus.ts`, `src/wafermap.ts` | Checks by others: issuer, contract, and before an entry |
+| `src/stoa.ts` | Live swap quote by Stoa on the page of an open call |
 | `src/alerts.ts`, `src/push.ts` | Who is told of which call and when, and the encrypted Web Push itself |
 | `src/tokyo.ts` | Omen's own calls as paper trades on Tokyo Futuro |
 | `src/mcp.ts`, `src/a2a.ts` | The same tools for agents, over two protocols |
