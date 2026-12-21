@@ -39,6 +39,7 @@ import { briefing, calibration, fitted, shares, type Graded, type PastCall } fro
 import { loadWeek, readWeek, weekDescription, weekMain, weekStart, weekTitle } from './week';
 import { TOKYO_STOCKS, tokyoView, tradeTokyo } from './tokyo';
 import { COMPUTE_FOR, h100 } from './flopx';
+import { funding, fundingAll } from './stockpit';
 import { body as callBody, description as callDescription, heldBody, page as callPage, title as callTitle, type SharedCall } from './share';
 import { NETWORK, PRICE_USD, facilitators, forUs, paymentRequired as challenge, paymentResponse, readPayment, settle, verify, claimPayment, paymentId, releasePayment } from './x402';
 import { inUsd, priceAt, termsFor } from './season';
@@ -1383,7 +1384,7 @@ async function sharedCall(req: Request, env: Env, ctx: ExecutionContext, id: num
   const { list } = await watchlist(env);
   const live = await markets(env, list).catch(() => null);
   const price = live?.markets.find((m) => m.symbol === row.symbol)?.price ?? null;
-  const c = { ...judged(row, price), check: await checkFor(env.DB, row.symbol, row.at), wafer: await waferCheckFor(env.DB, row.id), contract: await contractCheckFor(env.DB, row.symbol, row.at), quotable: quotable(row, now()), compute: COMPUTE_FOR.has(row.symbol) ? await h100(now(), ctx) : null } as unknown as SharedCall;
+  const c = { ...judged(row, price), check: await checkFor(env.DB, row.symbol, row.at), wafer: await waferCheckFor(env.DB, row.id), contract: await contractCheckFor(env.DB, row.symbol, row.at), quotable: quotable(row, now()), compute: COMPUTE_FOR.has(row.symbol) ? await h100(now(), ctx) : null, funding: await funding(row.symbol, now(), ctx) } as unknown as SharedCall;
   return html(callBody(c), callTitle(c), callDescription(c));
 }
 
@@ -1621,19 +1622,21 @@ async function recordView(req: Request, env: Env): Promise<Response> {
 async function marketsView(req: Request, env: Env): Promise<Response> {
   const cutoff = await publicCutoff(req);
   const { list } = await watchlist(env);
-  const [live, { results }, gpu] = await Promise.all([
+  const [live, { results }, gpu, perp] = await Promise.all([
     markets(env, list),
     env.DB.prepare(
       `WITH v AS (SELECT * FROM calls WHERE NOT (${HELD}))
        SELECT c.* FROM v c JOIN (SELECT symbol, MAX(at) AS at FROM v GROUP BY symbol) l ON c.symbol = l.symbol AND c.at = l.at`,
     ).bind(cutoff).all<Row>(),
     h100(now()),
+    fundingAll(Object.keys(list), now()),
   ]);
   // No prices: an error, so the shared cache never keeps an empty table.
   if (!live) return json({ error: 'markets_unavailable' }, 503);
   const last = new Map(results.map((c) => [c.symbol, c]));
-  // compute: FLOPX's GPU rental price, background for the reader, never an input to a call (flopx.ts).
-  return json({ markets: live.markets.map((m) => ({ ...m, call: last.has(m.symbol) ? judged(last.get(m.symbol)!, m.price) : null, ...(gpu && COMPUTE_FOR.has(m.symbol) ? { compute: gpu } : {}) })), prices_at: live.at, at: now() });
+  // compute: FLOPX's GPU rental price; funding: Stockpit's 7-day perp funding. Both are background
+  // for the reader, never an input to a call (flopx.ts, stockpit.ts).
+  return json({ markets: live.markets.map((m) => ({ ...m, call: last.has(m.symbol) ? judged(last.get(m.symbol)!, m.price) : null, ...(gpu && COMPUTE_FOR.has(m.symbol) ? { compute: gpu } : {}), ...(perp.has(m.symbol) ? { funding: perp.get(m.symbol) } : {}) })), prices_at: live.at, at: now() });
 }
 
 async function watchlistView(env: Env): Promise<Response> {

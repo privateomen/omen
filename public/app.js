@@ -390,7 +390,9 @@ async function marketsPage() {
         return el('tr',
           el('td', el('b.sym', m.symbol), m.pair ? el('a.mono.muted.pair.hide-s', { href: m.pair, target: '_blank', rel: 'noopener' }, 'chart') : null,
             // FLOPX's H100 rental price: background for the reader, not part of the call.
-            m.compute ? el('a.mono.muted.compute', { href: m.compute.url, rel: 'noopener', title: `NVIDIA ${m.compute.gpu} rental, the FLOPX index. Background only, not part of Omen's call.` }, `${m.compute.gpu.replace(' SXM', '')} rent $${m.compute.usd_hr.toFixed(2)}/hr · FLOPX`) : null),
+            m.compute ? el('a.mono.muted.compute', { href: m.compute.url, rel: 'noopener', title: `NVIDIA ${m.compute.gpu} rental, the FLOPX index. Background only, not part of Omen's call.` }, `${m.compute.gpu.replace(' SXM', '')} rent $${m.compute.usd_hr.toFixed(2)}/hr · FLOPX`) : null,
+            // Stockpit's 7-day perp funding on Lighter: background for the reader, not part of the call.
+            m.funding ? el('a.mono.muted.compute', { href: m.funding.url, rel: 'noopener', title: `Perp funding on Lighter over ${m.funding.hours} hours, read by Stockpit. Background only, not part of Omen's call.` }, `longs paid ${m.funding.longs_paid_hours}/${m.funding.hours}h · ${m.funding.avg_apr_pct > 0 ? '+' : ''}${m.funding.avg_apr_pct.toFixed(1)}% APR · Stockpit`) : null),
           el('td.r.num', price(m.price)),
           el(`td.r.num.hide-s.${sign(m.change_1h)}`, pct(m.change_1h)),
           el(`td.r.num.${sign(m.change_24h)}`, pct(m.change_24h)),

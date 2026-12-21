@@ -5,6 +5,7 @@
 // early window is not shown until it is public.
 
 import { computeLine } from './flopx';
+import { fundingLine } from './stockpit';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const money = (n: number | null | undefined) => (n == null ? '—' : n >= 1 ? `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${Number(n.toPrecision(4))}`);
@@ -63,6 +64,7 @@ export function body(c: SharedCall): string {
   ${waferCheck(c.wafer)}
   ${contractCheck(c.contract)}
   ${computeLine(c.compute)}
+  ${fundingLine(c.funding)}
   ${c.quotable ? `<section id="quote" class="quote" data-call="${c.id}" aria-live="polite" hidden></section>` : ''}
   <div class="chips big" style="margin-top:28px">
     <a class="chip" href="${esc(ask)}">Ask me about ${esc(c.symbol)}, privately →</a>
