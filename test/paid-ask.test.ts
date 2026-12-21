@@ -1,6 +1,6 @@
 // /api/ask/paid end to end, through the Worker's own fetch: a real schema, a
 // facilitator that is faked, and a call already made so no model is needed.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src/worker';
 import { terms } from '../src/x402';
 import { testDb } from './d1';
@@ -25,7 +25,10 @@ const post = (body: unknown, nonce?: string) => {
 };
 const madeCall = () => db.prepare("INSERT INTO calls (at, source, symbol, action) VALUES (?, 'ask', 'NVDA', 'WAIT')").bind(Math.floor(Date.now() / 1000) - 60).run();
 
+// Outside the Christmas weeks: the season dresses pages with HTMLRewriter, which only the Workers runtime has.
+afterEach(() => vi.useRealTimers());
 beforeEach(() => {
+  vi.useFakeTimers({ now: Date.UTC(2026, 11, 1, 12), toFake: ['Date'] });
   db = testDb();
   settled = 0;
   tasks = [];
