@@ -26,12 +26,14 @@ The private chat never passes through the Worker.
 | `src/worker.ts` | Routes, cron jobs, scans, asks, grading, votes |
 | `src/omen.ts` | The task sent to Omen, and reading its answer into calls |
 | `src/v2.ts` | The scan briefing: real share prices, the US session, Omen's own record |
+| `src/scan.ts` | Running a scan in parts, with its own retries |
 | `src/x402.ts` | Payment terms, verify and settle with failover, one payment for one call |
 | `src/holder.ts` | Holder proofs and $OMEN balances |
 | `src/checks.ts`, `src/enclaus.ts`, `src/wafermap.ts` | Checks by others: issuer, contract, and before an entry |
 | `src/tokyo.ts` | Omen's own calls as paper trades on Tokyo Futuro |
 | `src/mcp.ts`, `src/a2a.ts` | The same tools for agents, over two protocols |
 | `src/share.ts`, `src/changelog.ts` | Call pages, changelog and RSS |
+| `src/season.ts`, `src/xmas.ts` | Christmas 2026: when it runs, its price, and the pages it dresses. It ends on its own |
 | `web/chat.ts` | The private chat: encryption, wallet, payments |
 
 ## Cron
@@ -39,7 +41,7 @@ The private chat never passes through the Worker.
 | Schedule (UTC) | Job |
 |---|---|
 | `30 */4 * * *` | Scan the whole watchlist |
-| `45 */4 * * *` | Scan again, only if the last one saved nothing |
+| `45 */4 * * *` | Scan again, only the tokens the last scan saved no call on |
 | `*/15 * * * *` | Close calls that hit a target, an invalidation or their horizon, then bring the paper positions in line |
 
 ## A paid ask

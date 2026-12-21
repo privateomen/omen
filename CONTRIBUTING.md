@@ -19,7 +19,7 @@ Without `OMEN_KEY` the pages and the read-only API work; scans and asks do not.
 - `npm run check` passes, and changed behaviour has a test in `test/`.
 - Anything that touches money (`src/x402.ts`, `src/wafermap.ts`, `paidAsk` in `src/worker.ts`) has a test for the refusal as well as for the success.
 - A schema change is a new file in `migrations/`. Files already there are not edited.
-- A published call is never changed or deleted.
+- No change edits or deletes a published call.
 - No keys, tokens or `.dev.vars` in commits.
 
 ## How changes land here

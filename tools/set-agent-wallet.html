@@ -53,8 +53,8 @@ document.getElementById('go').onclick = async () => {
     log(`Sent: ${hash}\nWaiting for it to be mined…`);
     let receipt = null;
     for (let i = 0; i < 90 && !receipt; i++) { await wait(2000); receipt = await eth.request({ method: 'eth_getTransactionReceipt', params: [hash] }); }
-    if (!receipt) return log(`Sent: ${hash}\nNot mined yet. Tell Claude.`);
-    log(receipt.status === '0x1' ? `Done.\nTransaction: ${hash}\n\nTell Claude it is done.` : `Failed on chain: ${hash}\nRun the script again.`);
+    if (!receipt) return log(`Sent: ${hash}\nNot mined yet. Look it up in a few minutes.`);
+    log(receipt.status === '0x1' ? `Done.\nTransaction: ${hash}` : `Failed on chain: ${hash}\nRun the script again.`);
   } catch (e) {
     btn.disabled = false;
     log(`Stopped: ${e.message || e}`);

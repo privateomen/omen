@@ -18,7 +18,7 @@ No third party has audited this code. What there is: the tests in [`test/`](test
 
 ## Trust model
 
-**Paid asks** ([`src/x402.ts`](src/x402.ts)). The buyer signs an EIP-3009 transfer of 0.05 USDG straight to `PAY_TO`; the Worker never holds it. The order is fixed:
+**Paid asks** ([`src/x402.ts`](src/x402.ts)). The buyer signs an EIP-3009 transfer of the price in the 402 (0.05 USDG, or 0.0375 while US stocks are closed for Christmas 2026) straight to `PAY_TO`; the Worker never holds it. The order is fixed:
 
 1. Can Omen deliver at all? If not, the answer is 400 or 503 before any payment is asked for.
 2. Is the payment for our network, token, wallet and price (`forUs`)?
@@ -43,7 +43,7 @@ If settlement itself fails after the call was made, the buyer keeps the call and
 
 **Rate limits.** Free asks: three an hour per visitor and 30 a day in all, counted in D1 by a hash of address and day; the address itself is not stored, though a hash of an IPv4 address can be guessed by trying them all. Past that a call has to be paid for.
 
-**Database.** Every value from a request is bound as a parameter. Published calls are never deleted.
+**Database.** Every value from a request is bound as a parameter. No code here deletes a published call. One, #84 from November 2026, has no row all the same, and why is not known; `/api/record` lists any missing number.
 
 **Browser access.** `/mcp`, `/a2a` and `/.well-known/` answer any origin by design: they are public and use no cookies. Pages are sent with `nosniff`, `X-Frame-Options: DENY` and HSTS ([`public/_headers`](public/_headers)).
 

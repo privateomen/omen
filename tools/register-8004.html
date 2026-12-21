@@ -45,12 +45,12 @@ document.getElementById('go').onclick = async () => {
     log(`Sent: ${hash}\nWaiting for it to be mined…`);
     let receipt = null;
     for (let i = 0; i < 90 && !receipt; i++) { await wait(2000); receipt = await eth.request({ method: 'eth_getTransactionReceipt', params: [hash] }); }
-    if (!receipt) return log(`Sent: ${hash}\nNot mined yet. Send this hash to Claude.`);
+    if (!receipt) return log(`Sent: ${hash}\nNot mined yet. Keep this hash and look it up in a few minutes.`);
     if (receipt.status !== '0x1') return log(`Failed on chain: ${hash}`);
     // ERC-721 Transfer(from 0, to, tokenId) from the registry: the tokenId is Omen's agentId.
     const t = receipt.logs.find((l) => l.address.toLowerCase() === TO.toLowerCase() && l.topics.length === 4 && /^0x0+$/.test(l.topics[1]));
     const id = t ? BigInt(t.topics[3]).toString() : 'see the transaction';
-    log(`Done.\nTransaction: ${hash}\nagentId: ${id}\n\nSend the transaction hash to Claude.`);
+    log(`Done.\nTransaction: ${hash}\nagentId: ${id}\n\nKeep the transaction hash.`);
   } catch (e) {
     btn.disabled = false;
     log(`Stopped: ${e.message || e}`);

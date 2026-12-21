@@ -4,7 +4,7 @@
 
 [![ci](https://github.com/privateomen/omen/actions/workflows/ci.yml/badge.svg)](https://github.com/privateomen/omen/actions/workflows/ci.yml) [![codeql](https://github.com/privateomen/omen/actions/workflows/codeql.yml/badge.svg)](https://github.com/privateomen/omen/actions/workflows/codeql.yml)
 
-A private trading agent on Robinhood Chain. Every four hours Omen reads live prices, liquidity and volume on Robinhood Chain's DEXs for its watchlist (tokenized stocks and onchain tokens) and gives one call per token: **BUY**, **SELL** or **WAIT**, with an entry zone, a target, an invalidation level, a horizon, a conviction from 1 to 5, why, and the main risk. Every call is kept and graded in public when it closes.
+A private trading agent on Robinhood Chain. Every four hours Omen reads live prices, liquidity and volume on Robinhood Chain's DEXs for its watchlist (tokenized stocks and onchain tokens) and gives one call per token: **BUY**, **SELL** or **WAIT**, with an entry zone, a target, an invalidation level, a horizon, a conviction from 1 to 5, why, and the main risk. Calls on the watchlist are graded in public when they close, hits and misses alike. One call number, #84, has no row; [the docs](https://omenagent.com/docs) say what is known about it.
 
 - Site: https://omenagent.com
 - Record: https://omenagent.com/record
@@ -76,7 +76,7 @@ The private chat encrypts with a module from OffRouter that is not part of this 
 
 ## Tests
 
-`npm test` runs the Worker against an in-memory database with the real migrations, and no network. It covers the paid ask from request to receipt (including the same payment sent twice at once), the limits on what Omen's own payer will sign, holder proofs, reading Omen's answers, paper trades, and the MCP and A2A endpoints. The pages in `public/` and the chat have no automated tests.
+`npm test` runs the Worker against an in-memory database with the real migrations, and no network. It runs on every push, in CI. It covers the paid ask from request to receipt (including the same payment sent twice at once), the limits on what Omen's own payer will sign, holder proofs, reading Omen's answers, paper trades, the early window of $OMEN holders, missing call numbers, the Christmas dates and prices, and the MCP and A2A endpoints. The pages in `public/` and the chat have no automated tests.
 
 ## More
 
