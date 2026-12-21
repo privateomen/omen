@@ -60,6 +60,7 @@ export function body(c: SharedCall): string {
   ${issuerCheck(c.check)}
   ${waferCheck(c.wafer)}
   ${contractCheck(c.contract)}
+  ${c.quotable ? `<section id="quote" class="quote" data-call="${c.id}" aria-live="polite" hidden></section>` : ''}
   <div class="chips big" style="margin-top:28px">
     <a class="chip" href="${esc(ask)}">Ask me about ${esc(c.symbol)}, privately →</a>
     <a class="chip" href="/calls?symbol=${encodeURIComponent(c.symbol)}">Every ${esc(c.symbol)} call</a>

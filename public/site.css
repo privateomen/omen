@@ -303,6 +303,14 @@ h1 { font-weight: 400; font-size: clamp(110px, 17vw, 230px); line-height: .82; l
 .enc-exploit-found { color: var(--red); }
 .enc-could-not-check { color: var(--muted); }
 
+.quote { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
+.quote .label { margin: 0; }
+.quote .label a { color: inherit; }
+.quote-line { margin: 10px 0 6px; font-size: 26px; line-height: 1.25; }
+.quote-facts { margin: 0 0 16px; font-size: 12px; line-height: 1.7; color: var(--muted); }
+.quote .chips { margin-bottom: 12px; }
+.quote .chip[hidden] { display: none; }
+
 /* $OMEN: what the token is bound to. Three live numbers set big, like the record's, then the order a call goes through. */
 .tk-live { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; border-top: 1px solid var(--ink); padding-top: 24px; }
 .tk-live dt { color: var(--muted); font-size: 12px; margin-bottom: 10px; }

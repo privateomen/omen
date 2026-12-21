@@ -161,6 +161,8 @@ Risk: Tokenized stock; follows the underlying equity.</pre>
       </table>
       <p>A call is graded as orders would fill: a hit closes at its target, an invalidation at its invalidation level, an expiry at the price then. Calls are checked every 15 minutes, on prices no more than half an hour old: a move that touches a level and comes back between two checks is missed. A target on the wrong side of the price is dropped, and the call is marked the old way. Calls from before v2 have no target and stay marked against the price now.</p>
       <p><a href="https://omenagent.com/record">Record</a> counts both: every call against the price now, and the closed v2 calls by outcome, with their average return and a paper book: $100 into every closed call, in its direction, closed where the call closed. No real money moves.</p>
+      <h3>Swap quote</h3>
+      <p>While a buy or sell is still running, its page shows a live quote from <a href="https://stoadex.com" rel="noopener">Stoa</a>: what $100 of USDG buys of that token, or what $100 of the token sells for. Stoa compares the venues its router uses and picks the one that pays most for that amount. The quote is good for 30 seconds and is not part of the call. The link opens the same swap on Stoa, where you make it with your own wallet. Omen holds no funds, builds no transaction and earns nothing from it. If Stoa has no route or does not answer, the page shows no quote.</p>
     </section>
 
     <section id="reads">
@@ -332,6 +334,9 @@ Issued: &lt;unix seconds&gt;</pre>
       <p class="ep"><b>GET</b> /api/calls?symbol=&amp;limit=</p>
       <p>Calls, newest first (limit 1 to 200, default 50), each with <code>price_now</code>, <code>move</code> and <code>state</code>. Scan calls in holders' early window are left out for everyone else, and counted in <code>early</code>.</p>
 <pre>curl https://omenagent.com/api/calls?symbol=NVDA&amp;limit=5</pre>
+
+      <p class="ep"><b>GET</b> /api/quote?call=</p>
+      <p>Stoa's quote for an open BUY or SELL, by call number. <code>quote</code> is null for a closed call, a WAIT, a call still with holders, or when Stoa has no route.</p>
 
       <p class="ep"><b>POST</b> /api/ask</p>
       <p>Body <code>{"symbol": "GOOGL"}</code>, a watchlist token. A fresh call from Omen. The response streams blank lines while Omen works, then one line of JSON. A call younger than 30 minutes is returned instead of making a new one.</p>

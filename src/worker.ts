@@ -43,6 +43,7 @@ import { giftMain, giftPage, listMain, seasonal, wants, type Closed, type Season
 import { changelogMain, changelogRss } from './changelog';
 import { MAX_SUBS, makeCode, sendAlerts, takeCode, type SubRow } from './alerts';
 import { publicKey, readSub, sender, type PushKey } from './push';
+import { QUOTE_SEC, quotable, stoaQuote } from './stoa';
 import { ENCLAUS_DAILY_CHECKS, enclausKeyCheck, contractCheckFor, latestContractChecks, refreshContracts } from './enclaus';
 import { OCTIO_DAILY_CALLS, octioKeyCheck, checkFor, checkLine, latestChecks, octioLines, saveChecks, verifyTokens, type TokenCheck } from './checks';
 import { AGENT, STARTING_WATCHLIST, STUDIO, TICKER, askTask, checkPrices, dataLines, headline, parseAnswer, runTask, scanTask, type Call, type TaskResult, type Watchlist } from './omen';
@@ -1366,8 +1367,32 @@ async function sharedCall(req: Request, env: Env, ctx: ExecutionContext, id: num
   const { list } = await watchlist(env);
   const live = await markets(env, list).catch(() => null);
   const price = live?.markets.find((m) => m.symbol === row.symbol)?.price ?? null;
-  const c = { ...judged(row, price), check: await checkFor(env.DB, row.symbol, row.at), wafer: await waferCheckFor(env.DB, row.id), contract: await contractCheckFor(env.DB, row.symbol, row.at) } as unknown as SharedCall;
+  const c = { ...judged(row, price), check: await checkFor(env.DB, row.symbol, row.at), wafer: await waferCheckFor(env.DB, row.id), contract: await contractCheckFor(env.DB, row.symbol, row.at), quotable: quotable(row, now()) } as unknown as SharedCall;
   return html(callBody(c), callTitle(c), callDescription(c));
+}
+
+/**
+ * /api/quote?call=<id>: a Stoa quote for an open BUY or SELL (stoa.ts). `quote`
+ * is null for a call that is closed, a WAIT or still with holders, and when Stoa
+ * has no route: the page then shows nothing.
+ */
+async function quote(req: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
+  const id = Number(url.searchParams.get('call'));
+  const row = Number.isInteger(id) && id > 0 ? await env.DB.prepare('SELECT * FROM calls WHERE id = ?').bind(id).first<Row>() : null;
+  if (!row || !quotable(row, now()) || heldUntil(row, await publicCutoff(req))) return json({ quote: null });
+  const { list } = await watchlist(env);
+  const token = list[row.symbol];
+  if (!token) return json({ quote: null });
+  const side = row.action as 'BUY' | 'SELL';
+  // One per token and side, not per call, and an empty answer is kept too: Stoa allows 60 requests a minute.
+  const key = new Request(`https://omenagent.com/api/quote/${side}/${token.toLowerCase()}`);
+  const hit = await caches.default.match(key);
+  if (hit) return json(await hit.json());
+  const live = await markets(env, list).catch(() => null);
+  const price = live?.markets.find((m) => m.symbol === row.symbol)?.price ?? null;
+  const body = { quote: await stoaQuote(side, row.symbol, token, price) };
+  ctx.waitUntil(caches.default.put(key, json(body, 200, QUOTE_SEC)));
+  return json(body);
 }
 
 // ---- Christmas (season.ts, xmas.ts) ----
@@ -1813,6 +1838,7 @@ export default {
         return req.headers.get('x-omen-holder') ? await make() : await cached(req, ctx, 60, make);
       }
       if (req.method === 'GET' && url.pathname === '/api/calls') return await calls(req, env, url);
+      if (req.method === 'GET' && url.pathname === '/api/quote') return await quote(req, env, ctx, url);
       if (req.method === 'POST' && url.pathname === '/api/ask') {
         track(env, ctx, 'ask');
         return await ask(req, env, ctx);

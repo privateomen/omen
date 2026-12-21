@@ -823,7 +823,37 @@ async function privatePage() {
   } catch {}
 }
 
-({ home, calls: callsPage, record: recordPage, markets: marketsPage, ask: askPage, alerts: alertsPage, token: tokenPage, roadmap: roadmapPage, private: privatePage })[PAGE]?.();
+/** A call's own page: Stoa's live quote under an open BUY or SELL. No quote, no box. */
+async function callPage() {
+  const box = $('quote');
+  if (!box) return;
+  const num = (n) => n.toLocaleString('en-US', { maximumSignificantDigits: 5 });
+  const load = async () => {
+    const d = await fetch(`/api/quote?call=${box.dataset.call}`).then((r) => r.json()).catch(() => null);
+    const q = d?.quote;
+    if (!q) { box.hidden = true; return; }
+    const left = q.quoted_at + q.valid_sec - nowSec();
+    const fresh = el('button.chip', { type: 'button', hidden: left > 0, onclick: () => { fresh.disabled = true; load(); } }, 'Get a new quote');
+    const facts = [
+      q.venues.length ? `via ${[...new Set(q.venues)].join(', then ')}${q.venues.length > 1 ? ` in ${q.venues.length} hops` : ''}` : null,
+      q.impact_pct != null ? `price impact ${q.impact_pct.toFixed(2)}%` : null,
+      q.fee_bps != null ? `Stoa's ${q.fee_bps / 100}% fee included` : null,
+      `quoted ${new Date(q.quoted_at * 1000).toISOString().slice(11, 19)} UTC, good for ${q.valid_sec} s`,
+    ].filter(Boolean).join(' · ');
+    box.replaceChildren(
+      el('h2.label.mono', 'Swap quote by ', el('a', { href: 'https://stoadex.com', rel: 'noopener' }, 'Stoa')),
+      el('p.quote-line', q.side === 'BUY' ? `${num(q.pay)} USDG buys ${num(q.get)} ${q.symbol}` : `${num(q.pay)} ${q.symbol} sells for ${num(q.get)} USDG`),
+      el('p.quote-facts.mono', facts),
+      el('div.chips', el('a.chip', { href: q.url, rel: 'noopener', target: '_blank' }, 'Open this swap on Stoa →'), fresh),
+      el('p.note', 'What Stoa pays for this amount right now. It is not my entry, target or invalidation. You swap on Stoa with your own wallet: I never hold your funds, and I earn nothing from the swap.'),
+    );
+    box.hidden = false;
+    if (left > 0) setTimeout(() => { fresh.hidden = false; }, left * 1000);
+  };
+  load();
+}
+
+({ home, call: callPage, calls: callsPage, record: recordPage, markets: marketsPage, ask: askPage, alerts: alertsPage, token: tokenPage, roadmap: roadmapPage, private: privatePage })[PAGE]?.();
 
 // The page we are on, underlined in the nav.
 document.querySelectorAll('.nav-links > a').forEach((a) => { if (a.getAttribute('href') === `/${PAGE}`) a.setAttribute('aria-current', 'page'); });
