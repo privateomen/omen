@@ -12,14 +12,14 @@
     "deploy": "npm run check && npm run build && wrangler deploy"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261026.1",
+    "@cloudflare/workers-types": "5.20261217.1",
     "@noble/curves": "1.9.7",
-    "@noble/hashes": "1.8.0",
-    "@noble/post-quantum": "0.7.1",
+    "@noble/hashes": "1.8.2",
+    "@noble/post-quantum": "0.8.0",
     "esbuild": "0.28.2",
-    "typescript": "5.9.3",
-    "viem": "2.57.11",
-    "wrangler": "4.152.0",
+    "typescript": "7.1.2",
+    "viem": "2.58.14",
+    "wrangler": "4.176.0",
     "vitest": "5.1.2"
   },
   "engines": {
