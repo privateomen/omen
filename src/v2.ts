@@ -27,7 +27,8 @@ export const STOCK: Record<string, string> = {
   AAPL: 'AAPL',
 };
 
-export type Share = { price: number; open: boolean; session_end: number | null };
+/** last_at: when the share last traded in a regular session (Yahoo's regularMarketTime). */
+export type Share = { price: number; open: boolean; session_end: number | null; last_at?: number | null };
 
 /** The shares behind the watchlist, now: price and whether the regular session is open. */
 export async function shares(symbols: string[]): Promise<Map<string, Share>> {
@@ -46,7 +47,8 @@ export async function shares(symbols: string[]): Promise<Map<string, Share>> {
         if (!Number.isFinite(price) || price <= 0) return;
         const reg = meta?.currentTradingPeriod?.regular;
         const open = reg && t >= reg.start && t < reg.end;
-        out.set(s, { price, open: !!open, session_end: reg?.end ?? null });
+        const last = Number(meta?.regularMarketTime);
+        out.set(s, { price, open: !!open, session_end: reg?.end ?? null, last_at: Number.isFinite(last) && last > 0 ? last : null });
       }),
   );
   return out;

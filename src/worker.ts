@@ -5,6 +5,7 @@
 //   GET  /api/watchlist the tokens Omen calls: the ten it started with, then each week's winner
 //   GET  /api/markets   the watchlist, live from DexScreener, with Omen's last call on each
 //   GET  /api/calls     Omen's calls, newest first, each against the price now (?symbol=, ?limit=)
+//   GET  /api/closed    stock tokens against their shares while the US market is shut (closed.ts)
 //   GET  /api/week      the calls that closed in one week (week.ts)
 //   GET  /api/record    the scorecard: every call counted by action, token and conviction, best and worst
 //   GET  /api/usage     how much Omen is used, by channel (usage table): how many, never who
@@ -35,16 +36,17 @@ import { HOLDER_MIN, RPC, balances, holderMessage, readProof, useRpc } from './h
 import { CORS as A2A_CORS, agentCard, serveA2A } from './a2a';
 import { MCP_VERSIONS, serveMcp, type McpTool } from './mcp';
 import { joinAnswers, parts, runParts } from './scan';
-import { briefing, calibration, fitted, shares, type Graded, type PastCall } from './v2';
+import { STOCK, briefing, calibration, fitted, shares, type Graded, type PastCall } from './v2';
 import { loadWeek, readWeek, weekDescription, weekMain, weekStart, weekTitle } from './week';
 import { TOKYO_STOCKS, tokyoView, tradeTokyo } from './tokyo';
 import { COMPUTE_FOR, h100 } from './flopx';
 import { funding, fundingAll } from './stockpit';
 import { body as callBody, description as callDescription, heldBody, page as callPage, title as callTitle, type SharedCall } from './share';
 import { NETWORK, PRICE_USD, facilitators, forUs, paymentRequired as challenge, paymentResponse, readPayment, settle, verify, claimPayment, paymentId, releasePayment } from './x402';
-import { inUsd, priceAt, termsFor } from './season';
+import { CLOSES, REOPENS, inUsd, priceAt, termsFor } from './season';
 import { giftMain, giftPage, listMain, seasonal, wants, type Closed, type Season } from './xmas';
 import { changelogMain, changelogRss } from './changelog';
+import { buildBoard, closedDescription, closedMain, closedTitle, type BoardCall } from './closed';
 import { MAX_SUBS, makeCode, sendAlerts, takeCode, type SubRow } from './alerts';
 import { publicKey, readSub, sender, type PushKey } from './push';
 import { QUOTE_SEC, quotable, stoaQuote } from './stoa';
@@ -1789,6 +1791,33 @@ async function weekPage(env: Env, asked: string | undefined, season: Season | nu
   return seasonal(new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } }), season);
 }
 
+// ---- Market closed (closed.ts) ----
+
+/** The board everyone sees: gaps now, and the public calls since the close. */
+async function closedBoard(env: Env) {
+  const { list } = await watchlist(env);
+  const stocks = Object.keys(list).filter((s) => STOCK[s]);
+  const t = now();
+  const [live, sh] = await Promise.all([markets(env, list).catch(() => null), shares(stocks)]);
+  if (!live || !sh.size) return null;
+  const since = Math.min(...[...sh.values()].map((s) => s.last_at ?? t));
+  const { results } = await env.DB.prepare(
+    `SELECT id, symbol, action, conviction, at, target, invalidation, outcome FROM calls WHERE symbol IN (${stocks.map(() => '?').join(',')}) AND at >= ? AND NOT (${HELD}) ORDER BY at DESC, id DESC`,
+  ).bind(...stocks, since, t - EARLY_SEC).all<BoardCall & { symbol: string }>();
+  const tokens = new Map(live.markets.map((m) => [m.symbol, m.price]));
+  // The one reopening known for sure: the holiday calendar (season.ts).
+  const reopens = t >= CLOSES && t < REOPENS ? REOPENS : null;
+  return buildBoard(stocks, tokens, sh, results, reopens, t);
+}
+
+async function closedPage(env: Env, season: Season | null): Promise<Response> {
+  const b = await closedBoard(env);
+  if (!b) return Response.redirect('https://omenagent.com/markets', 302);
+  const tpl = await (await env.ASSETS.fetch(new Request('https://omenagent.com/calls'))).text();
+  const html = callPage(tpl, { title: closedTitle(b), description: closedDescription(b), url: 'https://omenagent.com/closed', main: closedMain(b) }).replace('data-page="call"', 'data-page="closed"');
+  return seasonal(new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } }), season);
+}
+
 const wellKnown = (body: unknown) => Response.json(body, { headers: { ...A2A_CORS, 'cache-control': 'public, max-age=300' } });
 
 // ---- Routing ----
@@ -1848,6 +1877,10 @@ export default {
       const html = callPage(tpl, { title: 'Changelog · Omen', description: 'What has shipped on Omen, dated in UTC.', url: 'https://omenagent.com/changelog', main: changelogMain(now()) }).replace('data-page="call"', 'data-page="changelog"');
       return seasonal(new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } }), season);
     }
+    if (req.method === 'GET' && url.pathname === '/closed' && url.hostname === 'omenagent.com') {
+      if (htmlGet) track(env, ctx, 'page');
+      return await cached(req, ctx, 60, () => closedPage(env, season));
+    }
     const week = /^\/week(?:\/([\d-]+))?\/?$/.exec(url.pathname);
     if (week && req.method === 'GET' && url.hostname === 'omenagent.com') {
       if (htmlGet) track(env, ctx, 'page');
@@ -1880,6 +1913,12 @@ export default {
       if (req.method === 'GET' && url.pathname === '/api/record') {
         const make = () => recordView(req, env);
         return req.headers.get('x-omen-holder') ? await make() : await cached(req, ctx, 60, make);
+      }
+      if (req.method === 'GET' && url.pathname === '/api/closed') {
+        return await cached(req, ctx, 60, async () => {
+          const b = await closedBoard(env);
+          return b ? json(b) : json({ error: 'closed_unavailable', message: 'Token or share prices could not be read just now.' }, 503);
+        });
       }
       if (req.method === 'GET' && url.pathname === '/api/week') {
         return await cached(req, ctx, 60, async () => {

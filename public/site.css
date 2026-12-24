@@ -387,3 +387,4 @@ h1 { font-weight: 400; font-size: clamp(110px, 17vw, 230px); line-height: .82; l
 .al-on { margin-top: 20px; color: var(--soft); }
 .al-code { margin-top: 20px; font-size: 34px; letter-spacing: .12em; }
 .chip:focus-visible, .btn:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+.markets .cl-gap { padding-left: 28px; }
