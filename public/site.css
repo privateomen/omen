@@ -388,3 +388,10 @@ h1 { font-weight: 400; font-size: clamp(110px, 17vw, 230px); line-height: .82; l
 .al-code { margin-top: 20px; font-size: 34px; letter-spacing: .12em; }
 .chip:focus-visible, .btn:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
 .markets .cl-gap { padding-left: 28px; }
+.markets .cl-last { padding-left: 16px; }
+/* On a phone the closed board drops the token price, so the calls fit beside the gap. */
+@media (max-width: 820px) {
+  .markets .cl-gap { padding-left: 16px; }
+  .markets .cl-calls { white-space: normal; min-width: 6.5em; }
+  .markets .cl-last { padding-left: 8px; }
+}

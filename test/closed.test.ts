@@ -45,6 +45,9 @@ describe('closed-market board', () => {
     expect(html).toContain('<span class="sym">TSLA</span>');
     expect(html).toContain('reopen 28 Dec, 18:00 UTC');
     expect(html).toContain('+3.00%');
+    // Phones keep the calls and drop the token price instead.
+    expect(html).toContain('<th class="cl-gap cl-calls">Calls since the close</th>');
+    expect(html).toContain('<th class="r hide-s">Token now</th>');
     expect(closedDescription(b)).toContain('Widest gap now: NVDA +3.00%');
   });
 });

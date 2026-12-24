@@ -96,7 +96,7 @@ export function closedMain(b: Board): string {
       const last = c
         ? `<a class="tag ${esc(c.action.toLowerCase())}" href="/c/${c.id}" title="Call #${c.id}, ${esc(when(c.at))}">${esc(c.action)}</a>${c.outcome ? ` <span class="state mono ${esc(c.outcome)}">${esc(LABEL[c.outcome] ?? c.outcome)}</span>` : ''}`
         : '';
-      return `<tr><td><a class="sym" href="/c/${c?.id ?? ''}"${c ? '' : ' aria-disabled="true"'}>${esc(r.symbol)}</a></td><td class="r num">${money(r.token)}</td><td class="r num hide-s">${money(r.share)}</td><td class="r num">${r.gap == null ? '—' : `<span class="move ${tone(r.gap)}">${pct(r.gap)}</span>`}</td>${b.open ? '' : `<td class="hide-s mono cl-gap">${made}</td><td>${last}</td>`}</tr>`;
+      return `<tr><td><a class="sym" href="/c/${c?.id ?? ''}"${c ? '' : ' aria-disabled="true"'}>${esc(r.symbol)}</a></td><td class="r num${b.open ? '' : ' hide-s'}">${money(r.token)}</td><td class="r num hide-s">${money(r.share)}</td><td class="r num">${r.gap == null ? '—' : `<span class="move ${tone(r.gap)}">${pct(r.gap)}</span>`}</td>${b.open ? '' : `<td class="mono cl-gap cl-calls">${made}</td><td class="cl-last">${last}</td>`}</tr>`;
     })
     .join('')
     // A symbol with no call yet links nowhere.
@@ -105,7 +105,7 @@ export function closedMain(b: Board): string {
   ${head}
   <p class="page-lede">${lede}</p>
   <div class="table-wrap"><table class="markets rec">
-    <thead><tr><th>Token</th><th class="r">Token now</th><th class="r hide-s">Share, last</th><th class="r">Gap</th>${b.open ? '' : '<th class="hide-s cl-gap">Calls since the close</th><th>Latest</th>'}</tr></thead>
+    <thead><tr><th>Token</th><th class="r${b.open ? '' : ' hide-s'}">Token now</th><th class="r hide-s">Share, last</th><th class="r">Gap</th>${b.open ? '' : '<th class="cl-gap cl-calls">Calls since the close</th><th class="cl-last">Latest</th>'}</tr></thead>
     <tbody>${rows}</tbody>
   </table></div>
   <div class="chips big"><a class="chip" href="/markets">All markets</a><a class="chip" href="/alerts">Get alerts</a><a class="chip" href="/record">The record</a></div>
