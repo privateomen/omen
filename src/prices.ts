@@ -1,4 +1,4 @@
-// A stock token's price is held against its share before anything reads it (26 Dec 2026).
+// A stock token's price is held against its share before anything reads it (25 Dec 2026).
 //
 // On 21 and 22 Dec 2026 AAPL's only pool on DexScreener showed about $68 for hours while
 // the share traded near $342. Three scans saw it, and call 1379 was closed as invalidated
