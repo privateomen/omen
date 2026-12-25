@@ -36,6 +36,7 @@ import { HOLDER_MIN, RPC, balances, holderMessage, readProof, useRpc } from './h
 import { CORS as A2A_CORS, agentCard, serveA2A } from './a2a';
 import { MCP_VERSIONS, serveMcp, type McpTool } from './mcp';
 import { joinAnswers, parts, runParts } from './scan';
+import { soundPairs } from './prices';
 import { STOCK, briefing, calibration, fitted, shares, type Graded, type PastCall } from './v2';
 import { loadWeek, readWeek, weekDescription, weekMain, weekStart, weekTitle } from './week';
 import { TOKYO_STOCKS, tokyoView, tradeTokyo } from './tokyo';
@@ -351,8 +352,33 @@ async function keptPairs(env: Env, key: string): Promise<Pairs | null> {
   return lastPairs?.key === key ? lastPairs : null;
 }
 
+const SHARE_REFS_MS = 10 * 60_000;
+const SHARE_WAIT_MS = 3000;
+
+/**
+ * The share price each stock token is held against (prices.ts), read again every
+ * ten minutes and kept in state `share_refs`. When Yahoo does not answer in time,
+ * the last known prices stand: only a gap of a quarter is refused, so a price
+ * some days old still does.
+ */
+async function shareRefs(env: Env): Promise<Record<string, number>> {
+  let known: { at: number; prices: Record<string, number> } = { at: 0, prices: {} };
+  try {
+    known = JSON.parse((await getState(env, 'share_refs')) ?? 'null') ?? known;
+  } catch (e) {
+    console.error('[prices] share_refs', e);
+  }
+  if (Date.now() - known.at < SHARE_REFS_MS) return known.prices;
+  const read = await Promise.race([shares(Object.keys(STOCK)).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), SHARE_WAIT_MS))]);
+  if (!read?.size) return known.prices;
+  const prices = { ...known.prices, ...Object.fromEntries([...read].map(([s, v]) => [s, v.price])) };
+  await setState(env, 'share_refs', JSON.stringify({ at: Date.now(), prices })).catch((e) => console.error('[prices] keep', e));
+  return prices;
+}
+
 // Kept per set of addresses: a token added to the watchlist is fetched at once.
-async function dexPairs(env: Env, addrs: string[]): Promise<{ pairs: any[]; at: number } | null> {
+async function dexPairs(env: Env, list: Watchlist): Promise<{ pairs: any[]; at: number } | null> {
+  const addrs = Object.values(list);
   const key = addrs.map((a) => a.toLowerCase()).sort().join(',');
   const kept = await keptPairs(env, key);
   if (kept && Date.now() - kept.at < FRESH_PAIRS_MS) return kept;
@@ -364,8 +390,10 @@ async function dexPairs(env: Env, addrs: string[]): Promise<{ pairs: any[]; at: 
       if (res?.status === 429) break; // a retry half a second later only adds to the limit
       continue;
     }
-    const pairs = await res.json().catch(() => null);
-    if (Array.isArray(pairs) && pairs.length) {
+    const read = await res.json().catch(() => null);
+    if (Array.isArray(read) && read.length) {
+      const { kept: pairs, refused } = soundPairs(read, list, await shareRefs(env));
+      for (const x of refused) console.error(`[prices] refused ${x.symbol} at $${x.price}: its share is $${x.share}`);
       lastPairs = { at: Date.now(), key, pairs };
       await env.DB.prepare('INSERT INTO prices (key, at, pairs) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET at = excluded.at, pairs = excluded.pairs')
         .bind(key, lastPairs.at, JSON.stringify(pairs))
@@ -383,7 +411,7 @@ async function dexPairs(env: Env, addrs: string[]): Promise<{ pairs: any[]; at: 
 
 /** Each watched token's deepest live pair, as Omen is told to read it. Null when DexScreener cannot be read. */
 async function markets(env: Env, list: Watchlist): Promise<{ markets: Market[]; at: number } | null> {
-  const got = await dexPairs(env, Object.values(list));
+  const got = await dexPairs(env, list);
   if (!got) return null;
   const { pairs } = got;
   const rows = Object.entries(list).map(([symbol, address]) => {
@@ -631,8 +659,10 @@ async function save(env: Env, source: 'scan' | 'ask', answer: string, runAt: num
   const { list } = await watchlist(env);
   const read = parseAnswer(answer).filter((c) => c.symbol in list);
   // A price far from the token's live one is a misread pool, not a call: keep it out.
+  // Where a stock token has no sound price, its share stands in for the check.
   const live = await markets(env, list).catch(() => null);
-  const { kept: parsed, dropped } = checkPrices(read, new Map((live?.markets ?? []).map((m) => [m.symbol, m.price])));
+  const refs = await shareRefs(env);
+  const { kept: parsed, dropped } = checkPrices(read, new Map(Object.keys(list).map((s) => [s, live?.markets.find((m) => m.symbol === s)?.price ?? refs[s] ?? null])));
   for (const d of dropped) console.error(`[${source}] dropped ${d.symbol} ${d.action}: read $${d.price}, live $${d.live}`);
   if (!parsed.length) return [];
   // Each BUY or SELL is checked through Wafermap (paid, wafermap.ts) before it is saved, so before it is public.
