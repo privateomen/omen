@@ -18,6 +18,9 @@ const when = (at: number) => {
 };
 const LABEL: Record<string, string> = { working: 'Working', against: 'Against', invalidated: 'Invalidated', flat: 'Flat', hit: 'Hit target', expired: 'Expired' };
 
+/** "2026-12-25" as "25 Dec 2026". */
+const day = (iso: string): string => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
 export type SharedCall = Record<string, any> & { id: number; symbol: string; action: string; at: number };
 
 /** The one-line summary: the page title and the link preview's title. */
@@ -60,6 +63,7 @@ export function body(c: SharedCall): string {
     ${c.why ? `<p class="why">${esc(c.why)}</p>` : ''}
     ${c.risk ? `<p class="risk"><i>Risk. </i>${esc(c.risk)}</p>` : ''}
   </article>
+  ${c.corrected ? `<p class="note"><b>Corrected ${esc(day(c.corrected.on))}.</b> ${esc(c.corrected.why)}</p>` : ''}
   ${issuerCheck(c.check)}
   ${waferCheck(c.wafer)}
   ${contractCheck(c.contract)}

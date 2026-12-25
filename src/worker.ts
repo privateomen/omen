@@ -36,6 +36,7 @@ import { HOLDER_MIN, RPC, balances, holderMessage, readProof, useRpc } from './h
 import { CORS as A2A_CORS, agentCard, serveA2A } from './a2a';
 import { MCP_VERSIONS, serveMcp, type McpTool } from './mcp';
 import { joinAnswers, parts, runParts } from './scan';
+import { CORRECTIONS } from './corrections';
 import { soundPairs } from './prices';
 import { STOCK, briefing, calibration, fitted, shares, type Graded, type PastCall } from './v2';
 import { loadWeek, readWeek, weekDescription, weekMain, weekStart, weekTitle } from './week';
@@ -440,7 +441,7 @@ type Row = Call & { id: number; at: number; source: string; headline: string | n
 /** A call against the price now: how far it moved, and whether it stands. */
 function judged(c: Row, price: number | null) {
   // v2: a closed call is final, graded where it closed.
-  if (c.closed_at != null && c.close_price != null && c.price != null) return { ...c, price_now: price, move: (c.close_price - c.price) / c.price, state: c.outcome, closed: true };
+  if (c.closed_at != null && c.close_price != null && c.price != null) return { ...c, price_now: price, move: (c.close_price - c.price) / c.price, state: c.outcome, closed: true, ...(CORRECTIONS[c.id] ? { corrected: CORRECTIONS[c.id] } : {}) };
   if (price == null || c.price == null) return { ...c, price_now: price, move: null, state: null };
   const move = (price - c.price) / c.price;
   if (c.action === 'WAIT') return { ...c, price_now: price, move, state: null };
