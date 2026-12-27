@@ -477,6 +477,18 @@ function bakeoff(b) {
   $('r-models').hidden = false;
 }
 
+/** How steady the scans are (v2.scan_weeks): one row a week, newest first. */
+function scanWeeks(weeks) {
+  if (!weeks?.length) return;
+  const day = (s, add = 0) => dayText(Date.parse(`${s}T00:00:00Z`) / 1000 + add * 86400);
+  const share = (n, of) => el('span', `${n}/${of}`, el('span.muted', of ? ` · ${Math.round((n / of) * 100)}%` : ''));
+  $('r-scans-rows').replaceChildren(...weeks.map((w) => el('tr',
+    el('td', `${day(w.start)} to ${day(w.end, -1)}`, w.running ? el('span.model-when.muted.mono', 'so far') : null),
+    el('td.r.num', share(w.usable, w.scans)),
+    el('td.r.num', share(w.filled, w.slots)))));
+  $('r-scans').hidden = false;
+}
+
 const ISSUER = { robinhood: 'Robinhood', ondo: 'Ondo', coinbase: 'Coinbase' };
 
 /** Proof of Stock's latest issuer check per token. Unknown is shown as unknown, never as verified. */
@@ -558,6 +570,7 @@ async function recordPage() {
       $('r-v2').hidden = false;
       $('r-v2-closed').textContent = String(v.closed);
       bakeoff(v.bakeoff);
+      scanWeeks(v.scan_weeks);
       $('r-v2-open').textContent = `${v.open} still open`;
       $('r-v2-hit').textContent = v.closed ? `${v.hit}/${v.closed}` : '—';
       $('r-v2-hit-note').textContent = v.closed ? `Hit their target. ${v.invalidated} invalidated, ${v.expired} expired.` : 'None closed yet.';

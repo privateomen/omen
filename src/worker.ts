@@ -39,6 +39,7 @@ import { joinAnswers, parts, runParts } from './scan';
 import { CORRECTIONS } from './corrections';
 import { soundPairs } from './prices';
 import { STOCK, briefing, calibration, fitted, shares, type Graded, type PastCall } from './v2';
+import { loadScanWeeks } from './scans';
 import { loadWeek, readWeek, weekDescription, weekMain, weekStart, weekTitle } from './week';
 import { TOKYO_STOCKS, tokyoView, tradeTokyo } from './tokyo';
 import { COMPUTE_FOR, h100 } from './flopx';
@@ -1631,12 +1632,15 @@ async function recordView(req: Request, env: Env): Promise<Response> {
     graded.curve.push({ at: c.closed_at!, pnl: Math.round(book * 100) / 100 });
   }
   graded.pnl = Math.round(book * 100) / 100;
-  const [bakeoff, issuer, contracts] = await Promise.all([bakeoffView(env, graded.by_model), latestChecks(env.DB, list), latestContractChecks(env.DB)]);
+  const [bakeoff, issuer, contracts, scan_weeks] = await Promise.all([
+    bakeoffView(env, graded.by_model), latestChecks(env.DB, list), latestContractChecks(env.DB),
+    loadScanWeeks(env.DB, now()).catch(() => []),
+  ]);
   return json({
     contract_checks: contracts.filter((e) => e.symbol in list).map(({ symbol, token, status, summary, contract, tried, limits, at }) => ({ symbol, token, status, summary, contract, tried, limits, at })),
     issuer_checks: issuer.map(({ symbol, token, status, issuer: by, imitates, checked_at, passport, at }) => ({ symbol, token, status, issuer: by, imitates, checked_at, passport, at })),
     since: calls[0]?.at ?? null,
-    v2: { ...graded, bakeoff },
+    v2: { ...graded, bakeoff, scan_weeks },
     calls: calls.length,
     missing: gaps.flatMap((g) => Array.from({ length: Math.min(50, g.to_id - g.from_id + 1) }, (_, i) => g.from_id + i)),
     off_list: off?.n ?? 0,
