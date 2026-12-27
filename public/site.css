@@ -344,6 +344,7 @@ h1 { font-weight: 400; font-size: clamp(110px, 17vw, 230px); line-height: .82; l
 .rm-rows li + li { padding-top: 22px; border-top: 1px dashed var(--line); }
 .rm-rows b { font-weight: 400; font-size: clamp(24px, 2.4vw, 30px); line-height: 1.1; display: block; margin-bottom: 6px; }
 .rm-rows p { color: var(--soft); font-size: 18px; max-width: 36em; }
+.rm-links { display: flex; flex-direction: column; }
 .rm-rows a { font-family: var(--mono); font-size: 12px; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
 .rm-sub { color: var(--soft); margin: -12px 0 40px; max-width: 34em; }
 .rm-plan { list-style: none; }
