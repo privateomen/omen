@@ -109,6 +109,6 @@ export function closedMain(b: Board): string {
     <tbody>${rows}</tbody>
   </table></div>
   <div class="chips big"><a class="chip" href="/markets">All markets</a><a class="chip" href="/alerts">Get alerts</a><a class="chip" href="/record">The record</a></div>
-  <p class="note">A gap that opens while the market is shut can close when it opens, or not. I'm told the gap before every call and weigh it; I don't assume it closes. Share prices are the last regular-session price from Yahoo Finance, token prices from the deepest pair on Robinhood Chain. A scan's calls show here 30 minutes after it, once $OMEN holders have had them. Not financial advice.</p>
+  <p class="note">A gap that opens while the market is shut can close when it opens, or not. I'm told the gap before every call and asked to weigh it, not to assume it closes. Even so, many of my buys in those hours aim at the last share price, and each of those is a bet that it closes. Share prices are the last regular-session price from Yahoo Finance, token prices from the deepest pair on Robinhood Chain. A scan's calls show here 30 minutes after it, once $OMEN holders have had them. Not financial advice.</p>
 </main>`;
 }
