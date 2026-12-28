@@ -13,18 +13,13 @@
 // signs a short statement once a day, sent encrypted with every message.
 // Bundled to public/chat.js (npm run build in omen/).
 import { keccak_256 } from '@noble/hashes/sha3';
-import { E2eeError, encryptRequest } from './vendor/e2ee.js';
+import { E2eeError } from './vendor/e2ee.js';
+import { CHAIN, USDG, chatOffer, paymentError, signTransfer, wallets, type Eip1193, type Found, type Accept } from './payment';
+import { AGENT, studioKey, studioChat, type Turn, type Key } from './studio';
 
-const AGENT = '0x002ab5ca9ce6acc02ba340593a43fe96';
 // Another API only when the page itself is local: a link cannot point it at someone else's key.
 const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 const API = (local && new URLSearchParams(location.search).get('api')) || 'https://offrouter.org';
-const CHAIN = { id: 4663, hex: '0x1237', name: 'Robinhood Chain', rpc: 'https://rpc.mainnet.chain.robinhood.com', explorer: 'https://robinhoodchain.blockscout.com' };
-const ALGO = 'x25519-aes-256-gcm-hkdf-sha256';
-
-type Turn = { role: 'user' | 'assistant'; content: string };
-type Accept = { scheme: string; network: string; asset: string; amount: string; payTo: string; maxTimeoutSeconds: number; extra: { name: string; version: string } };
-type Key = { public_key: string; quoted: boolean | null };
 type Holders = { token: string; min: string; free_per_day: number };
 type Proof = { wallet: string; issued: number; signature: string };
 
@@ -48,8 +43,6 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const bold = (s: string) => s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
 const usd = (atomic: string) => `$${(Number(atomic) / 1e6).toFixed(Number(atomic) % 10_000 ? 3 : 2)}`;
 const short = (h: string) => `${h.slice(0, 8)}…${h.slice(-6)}`;
-const random32 = () => `0x${[...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
-
 /** Omen's answer, set the way it writes it: the numbers line and the call line in mono, the call as a tag. */
 function render(text: string): string {
   return text
@@ -105,13 +98,7 @@ async function getJson(path: string) {
   return res.json();
 }
 
-/** The enclave's chat key, and whether its hardware quote names it. */
-async function loadKey(): Promise<Key> {
-  const k = await getJson('/v1/studio/chat');
-  if (k?.algo !== ALGO || !/^[0-9a-f]{64}$/.test(k?.public_key)) throw new Error('bad key');
-  const data = typeof k.report_data === 'string' ? k.report_data.replace(/^0x/, '').toLowerCase() : null;
-  return { public_key: k.public_key, quoted: data == null ? null : data.startsWith(k.public_key) };
-}
+const loadKey = () => studioKey(API);
 
 function showKey(k: Key | null) {
   const dot = $('lock-dot');
@@ -158,40 +145,15 @@ async function ask(payment?: string): Promise<{ status: number; body: any; open?
   if (!key) key = await loadKey();
   const p = holders ? proof() : null;
   const holder = p ? JSON.stringify(p) : undefined;
-  const session = await encryptRequest({ messages: history, ...(holder ? { holder } : {}) }, { key: { algo: ALGO, public_key: key.public_key }, model: `studio:${AGENT}` });
-  const h = session.headers;
-  const res = await fetch(`${API}/v1/studio/agents/${AGENT}/chat`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ e2ee: { version: '2', client_pub_key: h['X-Client-Pub-Key'], model_pub_key: h['X-Model-Pub-Key'], nonce: h['X-E2EE-Nonce'], timestamp: h['X-E2EE-Timestamp'] }, messages: session.body.messages, ...(session.body.holder ? { holder: session.body.holder } : {}), ...(payment ? { payment } : {}) }),
-  });
-  if (!res.ok || !res.body) return { status: res.status, body: await res.json().catch(() => null), holder: !!holder };
-  const lines = (await res.text()).split('\n').filter((l) => l.trim());
-  const last = lines.length ? JSON.parse(lines[lines.length - 1]) : { status: 502, body: null };
-  return { ...last, open: (c: any) => session.decryptCompletion(c), holder: !!holder };
+  return studioChat(API, key, history, { holder, payment });
 }
 
 // ---- Wallet ----
 // Any wallet in the browser (EIP-6963, or window.ethereum when it announces
 // none). It only signs: a payment, past the free messages, or a holder proof.
 // Nothing about it is sent with a chat except those, and the proof encrypted.
-type Eip1193 = { request(args: { method: string; params?: unknown[] }): Promise<any>; on?(event: string, fn: (...a: any[]) => void): void };
-type Found = { name: string; icon?: string; rdns?: string; provider: Eip1193 };
-const USDG = '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168';
 const REMEMBER = 'omen-chat-wallet';
-const found: Found[] = [];
 let wallet: { provider: Eip1193; address: string; name: string } | null = null;
-
-window.addEventListener('eip6963:announceProvider', (e: any) => {
-  const d = e.detail;
-  if (d?.provider && !found.some((f) => f.rdns === d.info?.rdns)) found.push({ name: d.info?.name ?? 'Wallet', icon: d.info?.icon, rdns: d.info?.rdns, provider: d.provider });
-});
-window.dispatchEvent(new Event('eip6963:requestProvider'));
-
-function wallets(): Found[] {
-  const eth = (window as any).ethereum as Eip1193 | undefined;
-  return found.length ? found : eth ? [{ name: 'Browser wallet', provider: eth }] : [];
-}
 
 const remember = (rdns: string | null) => {
   try {
@@ -305,39 +267,8 @@ async function sign(accept: Accept): Promise<string> {
   if (!wallet && !(await connect())) throw new Error('Connect a wallet to pay for this message.');
   const eth = wallet!.provider;
   const from = wallet!.address;
-  try {
-    await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN.hex }] });
-  } catch (e: any) {
-    if (e?.code !== 4902) throw e;
-    await eth.request({ method: 'wallet_addEthereumChain', params: [{ chainId: CHAIN.hex, chainName: CHAIN.name, nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: [CHAIN.rpc], blockExplorerUrls: [CHAIN.explorer] }] });
-  }
-  const now = Math.floor(Date.now() / 1000);
-  const authorization = { from, to: accept.payTo, value: accept.amount, validAfter: '0', validBefore: String(now + 600), nonce: random32() };
-  const typed = {
-    types: {
-      EIP712Domain: [
-        { name: 'name', type: 'string' },
-        { name: 'version', type: 'string' },
-        { name: 'chainId', type: 'uint256' },
-        { name: 'verifyingContract', type: 'address' },
-      ],
-      TransferWithAuthorization: [
-        { name: 'from', type: 'address' },
-        { name: 'to', type: 'address' },
-        { name: 'value', type: 'uint256' },
-        { name: 'validAfter', type: 'uint256' },
-        { name: 'validBefore', type: 'uint256' },
-        { name: 'nonce', type: 'bytes32' },
-      ],
-    },
-    domain: { name: accept.extra.name, version: accept.extra.version, chainId: CHAIN.id, verifyingContract: accept.asset },
-    primaryType: 'TransferWithAuthorization',
-    message: authorization,
-  };
-  const signature = await eth.request({ method: 'eth_signTypedData_v4', params: [from, JSON.stringify(typed)] });
-  return btoa(JSON.stringify({ x402Version: 2, accepted: accept, payload: { signature, authorization } }));
+  return signTransfer(eth, from, accept);
 }
-
 // ---- Holders ----
 // The wallet signs this exact text (EIP-191); the enclave and omenagent.com check the same.
 const PROOF = 'omen-chat-holder';
@@ -416,7 +347,7 @@ async function prove(): Promise<boolean> {
 }
 
 function payPanel(accepts: Accept[]): Promise<string | null> {
-  const accept = accepts.find((a) => a.network === `eip155:${CHAIN.id}`);
+  const accept = chatOffer(accepts);
   if (!accept) return Promise.resolve(null);
   return new Promise((resolve) => {
     const el = document.createElement('div');
@@ -507,7 +438,7 @@ async function submit(text: string) {
     if (out.status !== 200 || !out.body?.completion || !out.open) {
       reply?.remove();
       unsend();
-      setStatus(out.body?.error?.message || 'Omen could not answer. Nothing was charged. Try again.', 'error');
+      setStatus(out.status===402 ? paymentError(out.body?.error?.code) : out.body?.error?.message || 'Omen could not answer. If you signed, check wallet activity before trying again.', 'error');
       return;
     }
     const opened = await out.open(out.body.completion);
@@ -580,7 +511,7 @@ scroller.addEventListener('scroll', () => document.querySelector('.bar')!.classL
   const ask = new URLSearchParams(location.search).get('ask');
   if (ask) {
     input.value = ask.slice(0, 500);
-    history.replaceState(null, '', location.pathname);
+    window.history.replaceState(null, '', location.pathname);
     input.focus();
   }
 }

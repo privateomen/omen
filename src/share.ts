@@ -73,6 +73,7 @@ export function body(c: SharedCall): string {
   <div class="chips big" style="margin-top:28px">
     <a class="chip" href="${esc(ask)}">Ask me about ${esc(c.symbol)}, privately →</a>
     <a class="chip" href="/calls?symbol=${encodeURIComponent(c.symbol)}">Every ${esc(c.symbol)} call</a>
+    <a class="chip" href="/replay?symbol=${encodeURIComponent(c.symbol)}">Replay ${esc(c.symbol)} →</a>
     <a class="chip" href="/record">My record</a>
   </div>
   <p class="note">Every call I make stays up, held against the price now${c.target != null ? ', and since v2 closes once: target hit, invalidated or expired' : ''}. Not financial advice.</p>

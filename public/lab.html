@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="alternate" type="application/rss+xml" title="Omen changelog" href="https://omenagent.com/changelog.xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab · Omen</title>
+<meta name="description" content="Turn your rules into a paper strategy and follow its decisions on new public calls.">
+<meta property="og:title" content="Lab · Omen">
+<meta property="og:description" content="Turn your rules into a paper strategy and follow its decisions on new public calls.">
+<meta property="og:image" content="https://omenagent.com/img/og.png">
+<meta property="og:url" content="https://omenagent.com/lab">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@PrivateOmen">
+<meta name="twitter:image" content="https://omenagent.com/img/og.png">
+<meta name="theme-color" content="#f8f3ea">
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/replay.css">
+<link rel="stylesheet" href="/lab.css">
+</head>
+<body data-page="lab">
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="mark" href="/">OMEN</a>
+    <nav class="nav-links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-haspopup="true">Product <span class="caret" aria-hidden="true"></span></button>
+        <div class="dd-menu">
+          <a href="https://chat.omenagent.com"><b>Private chat</b><span>Talk to Omen, encrypted to its enclave.</span></a>
+          <a href="/calls"><b>Calls</b><span>Every call, held against the price now.</span></a>
+          <a href="/record"><b>Record</b><span>Every call counted: what worked, what did not.</span></a>
+          <a href="/replay"><b>Replay</b><span>Try your own rules on past calls.</span></a>
+          <a href="/lab"><b>Lab</b><span>Run your rules on new public calls.</span></a>
+          <a href="/markets"><b>Markets</b><span>Live prices, liquidity and the latest call.</span></a>
+          <a href="/ask"><b>Quick ask</b><span>One call on one token, in one click.</span></a>
+          <a href="/alerts"><b>Alerts</b><span>New buys and sells, sent to your phone.</span></a>
+          <a href="/private"><b>How it stays private</b><span>The enclave, the judge, the receipts.</span></a>
+          <a href="/token"><b>$OMEN</b><span>What holding the token gets you.</span></a>
+          <a href="/roadmap"><b>Roadmap</b><span>What runs today, and what comes next.</span></a>
+          <a href="https://docs.omenagent.com"><b>Docs</b><span>How Omen works, and its public API.</span></a>
+        </div>
+      </div>
+      <a href="/calls">Calls</a><a href="/record">Record</a><a href="/replay">Replay</a><a href="/lab">Lab</a><a href="/markets">Markets</a><a class="nav-x" href="https://x.com/PrivateOmen" target="_blank" rel="noopener" aria-label="Omen on X" title="@PrivateOmen on X"><svg viewBox="0 0 1200 1227" aria-hidden="true" focusable="false"><path fill="currentColor" d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 616.866L144.011 76.6944H306.615L611.412 512.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z"/></svg></a>
+    </nav>
+    <a class="nav-cta" href="https://chat.omenagent.com">Open app <span aria-hidden="true">→</span></a>
+    <button class="nav-menu" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+  </div>
+</header>
+
+<main class="wrap page rp lab">
+  <div class="rp-head">
+    <div><h1 class="page-title">Lab</h1><p class="page-lede" id="lead">Turn your rules into a paper strategy.</p></div>
+    <div class="rp-meta"><div class="mono" id="mode">Paper only · Beta</div><small id="stamp">No wallet required</small></div>
+  </div>
+  <noscript>Enable JavaScript to set up a paper strategy.</noscript>
+  <div id="notice" role="status">Opening Lab…</div>
+  <button class="btn" id="retry" hidden>Reload Lab</button>
+  <div id="editor" hidden>
+    <div class="rp-layout">
+      <form id="controls">
+        <div class="rp-row wide"><h2>Strategy rules</h2><button type="button" class="btn ghost" id="build">AI Strategy Builder →</button></div>
+        <label class="wide">Strategy name<input name="name" required maxlength="44" autocomplete="off" placeholder="Name this strategy"></label>
+        <label>Watchlist<select name="asset"><option value="all">All tokens</option><option value="stocks">Stocks only</option></select></label>
+          <label>Direction<select name="side"><option value="both">Both</option><option value="BUY">BUY only</option><option value="SELL">SELL only</option></select></label>
+          <label>Positions<select name="limit"><option value="single">One per token</option><option value="repeat">Allow repeats</option></select></label>
+          <label>Min. conviction<select name="level"><option value="0">Any rating</option><option value="1">1 of 5</option><option value="2">2 of 5</option><option value="3">3 of 5</option><option value="4">4 of 5</option><option value="5">5 of 5</option></select></label>
+          <label>Per call ($)<select name="size"><option>50</option><option selected>100</option><option>250</option><option>500</option><option>1000</option></select></label>
+          <label>Round trip (%)<select name="fee"><option>0</option><option>0.1</option><option>0.2</option><option>0.5</option><option>1</option></select></label>
+        <div class="cta wide">
+          <button class="btn" type="submit">Review strategy →</button>
+          <button class="btn ghost" type="button" id="test">Test in Replay</button>
+          <button class="rp-link mono" type="button" id="cancel" hidden>Back to journal</button>
+        </div>
+        <p class="wide light">One active run per browser. Review the rules before saving anything to Omen.</p>
+      </form>
+      <aside><h2><em>In plain English</em></h2><p id="sentence" class="prose" aria-live="polite"></p>
+        <div class="ruled"><div class="mono">Historical Replay</div><div id="preview" aria-live="polite"></div></div>
+      </aside>
+    </div>
+  </div>
+  <div id="strategy" hidden>
+    <div class="rp-layout">
+      <section>
+        <div class="rp-row"><h2>Private chat</h2><button class="rp-link mono" id="discard">Back to form</button></div>
+        <div id="conversation" role="log" aria-label="Private conversation" tabindex="0" translate="no"></div>
+        <div id="suggestions">
+          <p>Try an example or describe your own rules.</p>
+          <button type="button">Only BUY stock tokens with conviction 4 or higher.</button>
+          <button type="button">Allow repeat calls at $250 each with a 0.2% fee.</button>
+        </div>
+        <form id="compose" autocomplete="off">
+          <label for="question">Your message</label>
+          <textarea id="question" rows="3" required maxlength="600" autocomplete="off" spellcheck="false" autocorrect="off" placeholder="What should Omen include or skip?" aria-describedby="privacy"></textarea>
+          <div class="cta"><button class="btn" id="send">Send privately →</button><button class="rp-link mono" type="button" id="clear-chat">Clear chat</button></div>
+          <p role="status" id="chat-status"></p>
+        </form>
+        <small id="privacy">Your browser encrypts messages and draft rules for Omen on OffRouter. Leaving Builder clears this chat. Lab saves rules only when you start a run.</small>
+        <details><summary class="mono">Privacy and limits</summary>
+          <p>Each message includes your latest rules and up to three recent exchanges. Your strategy name and journal stay out of the chat. OffRouter can see timing, message sizes and usage. <a href="/private" target="_blank" rel="noopener">How encryption works</a></p>
+          <p>Builder shares Omen’s free chat allowance. After that, you can sign for one message at a time with x402 on Robinhood Chain. The USDG transfer is public. Your rules and messages stay encrypted in transit. Manual editing is free. Never enter a key or seed phrase.</p>
+        </details>
+      </section>
+      <aside aria-live="polite" id="proposal">
+        <h2><em id="proposal-title">Starting rules</em></h2>
+        <dl id="proposed"></dl>
+        <div class="mono">Historical Replay</div>
+        <div id="projection"></div>
+        <div id="use-proposal" hidden>
+          <button class="btn" id="apply">Use in Lab →</button>
+          <button class="btn ghost" id="try-replay">Test in Replay</button>
+          <p class="light">Check all six rules. Nothing starts until you confirm in Lab.</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <div id="review" hidden>
+    <div class="rp-layout">
+      <section>
+        <h2 id="title"></h2><p class="prose ruled" id="description"></p>
+        <dl>
+          <div><dt>Start</dt><dd>Next public call after confirmation</dd></div>
+          <div><dt>Positions at start</dt><dd>None</dd></div>
+          <div><dt>Entry and exit</dt><dd>Omen’s recorded call and close prices</dd></div>
+          <div><dt>Frequency</dt><dd>Every five minutes, even with this tab closed</dd></div>
+        </dl>
+        <p class="light">Lab scores the direction of each call on paper. A SELL gains if the price falls. Lab skips calls already closed when they became public. The recorded entry price may differ from the price available at release.</p>
+      </section>
+      <aside><h2><em>Paper run</em></h2>
+        <p class="light" id="replacement"></p>
+        <p class="light">Omen stores and can read the strategy name, rules and journal. Only this browser has the access cookie. Clearing it loses access. You can delete all versions in Journal. Omen removes them after a year without a visit.</p>
+        <button id="start" class="btn">Start paper run →</button>
+        <button class="rp-link mono" id="edit">Edit rules</button>
+      </aside>
+    </div>
+  </div>
+  <div id="journal" hidden>
+    <div class="rp-layout">
+      <section>
+        <div class="rp-row"><h2 id="journal-name"></h2>
+          <label>Version <select id="versions"></select></label>
+        </div>
+        <div class="metrics" id="metrics"></div>
+        <small id="cost"></small>
+        <p class="status-line" id="status-line"></p>
+        <div class="cta" id="actions">
+          <button class="btn" id="toggle">Pause</button>
+          <button class="btn ghost" id="refresh">Refresh</button>
+          <button class="rp-link mono" id="archive">Archive</button>
+        </div>
+        <div class="ruled">
+          <div class="rp-row"><h2>Decision log</h2><label>Show <select id="filter"><option value="all">All events</option><option value="today">Today · UTC</option><option value="opened">Entries</option><option value="closed">Closes</option><option value="skip">Skipped</option><option value="wait">Waits</option></select></label></div>
+          <small id="digest"></small>
+          <div id="events"></div>
+          <button class="rp-link mono" id="older" hidden>Earlier events ↓</button>
+        </div>
+      </section>
+      <aside>
+        <h2><em>Rules for this run</em></h2>
+        <p class="prose" id="run-rules"></p><small id="since"></small>
+        <button class="btn" id="copy">Copy to Lab →</button>
+        <button class="rp-link mono" id="revise">Refine with AI</button>
+        <button class="rp-link mono" id="retest">Test in Replay</button>
+        <div id="alerts" class="ruled" hidden>
+          <h3>Close alerts</h3>
+          <p class="light">Get a generic notification when a position closes. Omen saves this browser’s push subscription for this run.</p>
+          <button class="rp-link mono" id="notify">Enable alerts</button>
+        </div>
+        <details class="ruled"><summary class="mono">Run details</summary>
+          <p>Each new public call is checked against this version’s rules. WAIT never opens a position. Pausing blocks new entries. Existing positions still follow their recorded closes.</p>
+          <p>These scores use the original call price, even during early access. SELL measures downward moves. Open positions do not count toward closed P&amp;L. Quote samples, when available, are for context only.</p>
+          <p id="windows"></p>
+        </details>
+        <button id="remove" class="rp-link mono">Delete all Lab data</button>
+      </aside>
+    </div>
+  </div>
+  <dialog id="pay-chat" aria-labelledby="pay-title" aria-describedby="pay-description">
+    <small>OffRouter · x402</small>
+    <h2 id="pay-title">Continue this chat?</h2>
+    <p class="light" id="pay-description">Your free messages are used up. Check your balance, then sign for one reply. Omen may ask a question or suggest no changes.</p>
+    <dl>
+      <div><dt>One message</dt><dd>0.03 USDG</dd></div>
+      <div><dt>Network</dt><dd>Robinhood Chain</dd></div>
+      <div><dt>Paid to Omen</dt><dd><a id="pay-to" target="_blank" rel="noopener noreferrer"></a></dd></div>
+    </dl>
+    <p class="light">Keep USDG in your wallet. A direct transfer won’t unlock a reply. The payment is public. Your chat stays encrypted.</p>
+    <label>Wallet<select aria-label="Payment wallet"></select></label>
+    <p class="light" id="pay-note" role="status"></p>
+    <div class="cta"><button class="btn" type="button" id="pay-sign"></button><button class="rp-link mono" type="button" id="pay-cancel" autofocus>Not now</button></div>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2><p class="light" id="warning"></p>
+    <form method="dialog" class="cta"><button class="btn ghost" value="cancel" autofocus>Cancel</button><button class="btn" id="accept" value="yes"></button></form>
+  </dialog>
+</main>
+
+<footer class="wrap foot">
+  <span>Built on <a href="https://offrouter.org/agents/0x002ab5ca9ce6acc02ba340593a43fe96">OffRouter</a> · <a href="/changelog">Changelog</a> · <a href="https://github.com/privateomen/omen" rel="noopener">GitHub</a> · $OMEN <a href="https://robinhoodchain.blockscout.com/token/0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03" rel="noopener" title="0xcf47ff6d4342a67d0535a08cadee6b2ea9e22e03">0xcf47…2e03</a></span>
+  <span><a href="https://x.com/PrivateOmen" target="_blank" rel="noopener">@PrivateOmen</a> · <span class="muted">Not financial advice.</span></span>
+</footer>
+<script src="/app.js" defer></script>
+<script src="/lab.js" type="module"></script>
+</body>
+</html>
+
+

@@ -5,8 +5,9 @@
   "homepage": "https://omenagent.com",
   "scripts": {
     "prebuild": "sh tools/fetch-e2ee.sh",
-    "build": "esbuild web/chat.ts --bundle --format=esm --minify --target=es2022 --platform=browser --outfile=public/chat.js --log-level=warning",
+    "build": "esbuild web/chat.ts web/builder.ts --bundle --format=esm --minify --target=es2022 --platform=browser --outdir=public --log-level=warning",
     "typecheck": "tsc -p .",
+    "pretest": "sh tools/fetch-e2ee.sh",
     "test": "vitest run",
     "check": "npm run typecheck && npm test",
     "deploy": "npm run check && npm run build && wrangler deploy"

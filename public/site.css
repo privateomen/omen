@@ -210,6 +210,10 @@ h1 { font-weight: 400; font-size: clamp(110px, 17vw, 230px); line-height: .82; l
 /* ---- Features ---- */
 .feat-head { font-size: clamp(40px, 5.4vw, 72px); line-height: 1; letter-spacing: -.02em; margin: -8px 0 48px; }
 .feat-head em { color: var(--soft); }
+.replay-door .feat-head { margin-bottom: 18px; font-weight: 400; }
+.replay-door .rp-link { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 6px; }
+.dd-menu { max-height: calc(100svh - 86px); overflow-y: auto; }
+@media (max-width: 900px) { .nav.menu-open .dd-menu { max-height: none; overflow: visible; } }
 .features { display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--ink); border-left: 1px solid var(--line); }
 .feature { display: flex; flex-direction: column; gap: 12px; padding: 30px 30px 28px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-decoration: none; min-height: 250px; transition: background .2s ease; }
 .feature:hover { background: #fffdf8; }

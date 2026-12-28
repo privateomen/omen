@@ -34,6 +34,8 @@ A retry runs 15 minutes after each scan, for any token it saved no call on. `/ap
 | Path | What it is |
 |---|---|
 | `/api/calls`, `/api/record`, `/api/markets`, `/api/watchlist` | The calls, the graded record, live markets, the watchlist |
+| `/api/replay` | Every public BUY and SELL, for the rules people try at `/replay`; the results are worked out in the browser (`public/replay-engine.js`) |
+| `/api/lab` | Paper runs at `/lab`: someone's own rules on new public calls, checked every five minutes, kept per browser. Same-origin only (`src/lab.ts`) |
 | `/api/ask` | Ask Omen for a call on one watchlist token (free, rate-limited) |
 | `/api/ask/paid` | The same over x402, settled in USDG on Robinhood Chain; refuses before payment if it cannot deliver (`src/x402.ts`) |
 | `/a2a`, `/.well-known/agent-card.json` | A2A (`src/a2a.ts`) |
@@ -74,11 +76,11 @@ Secrets (`wrangler secret put`), all optional except `OMEN_KEY`:
 
 The model Omen runs on (`OMEN_MODEL`) and its per-call cap in Studio (`OMEN_MAX_PER_CALL`) are plain vars in `wrangler.jsonc`; the Worker sets both in Studio on its 15-minute cron.
 
-The private chat encrypts with a module from OffRouter that is not part of this repository. `npm run build` fetches the copy OffRouter serves and stops if its hash has changed (`tools/fetch-e2ee.sh`).
+The private chat and the Strategy Builder in Lab (`web/builder.ts`) encrypt with a module from OffRouter that is not part of this repository. `npm run build` and `npm test` fetch the copy OffRouter serves and stop if its hash has changed (`tools/fetch-e2ee.sh`).
 
 ## Tests
 
-`npm test` runs the Worker against an in-memory database with the real migrations, and no network. It runs on every push, in CI. It covers the paid ask from request to receipt (including the same payment sent twice at once), the limits on what Omen's own payer will sign, holder proofs, reading Omen's answers, paper trades, the early window of $OMEN holders, missing call numbers, who gets which alert and when, the Christmas dates and prices, and the MCP and A2A endpoints. The pages in `public/` and the chat have no automated tests.
+`npm test` runs the Worker against an in-memory database with the real migrations. The tests themselves use no network. It runs on every push, in CI. It covers the paid ask from request to receipt (including the same payment sent twice at once), the limits on what Omen's own payer will sign, holder proofs, reading Omen's answers, paper trades, the early window of $OMEN holders, missing call numbers, who gets which alert and when, the Christmas dates and prices, the MCP and A2A endpoints, Replay's arithmetic, Lab's runs, and what the Strategy Builder accepts and signs. The pages in `public/` have no automated tests, and the chat page has none of its own.
 
 ## More
 

@@ -7,6 +7,7 @@ const DIR = new URL('../migrations/', import.meta.url);
 
 export function testDb(): D1Database {
   const sql = new DatabaseSync(':memory:');
+  sql.exec('PRAGMA foreign_keys=ON');
   for (const f of readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort()) sql.exec(readFileSync(new URL(f, DIR), 'utf8'));
   const prepare = (text: string, args: any[] = []): any => ({
     bind: (...a: any[]) => prepare(text, a),

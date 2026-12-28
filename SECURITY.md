@@ -42,6 +42,12 @@ If settlement itself fails after the call was made, the buyer keeps the call and
 
 **Private chat** ([`web/chat.ts`](web/chat.ts)). Messages are encrypted in the browser to the enclave's key and go to OffRouter, not to this Worker. You trust the page you were served, OffRouter's enclave, and the hardware under it.
 
+**Strategy Builder** ([`web/builder.ts`](web/builder.ts)). Works like the private chat: messages and the draft rules go encrypted from the browser to OffRouter. An answer can only change the six rules the form has, and nothing starts until the person starts it.
+
+**Paying for a chat message** ([`web/payment.ts`](web/payment.ts)). The browser signs only one kind of payment: 0.03 USDG on Robinhood Chain to Omen's wallet, good for ten minutes. Any other amount, token, network or recipient is refused before the wallet is asked.
+
+**Lab** ([`src/lab.ts`](src/lab.ts)). A random cookie keeps one browser's runs apart from another's, and the database holds only its hash. Names, rules and journals are stored in plain text, so whoever runs the Worker can read them. They can be deleted on the page, and go after a year without a visit. With close alerts on, the push address is kept with the run.
+
 **Alerts** ([`src/alerts.ts`](src/alerts.ts)). Kept for each browser: its push address and keys, the stocks picked and, if a holder linked one, the wallet address. Turning alerts off deletes the row. The Worker sends only to the browsers' own push services (`readSub`), and a new address is kept only after it has taken a first message. Linking a wallet needs a holder proof, or a one-use code made with one; the balance is read again before each early alert.
 
 **Rate limits.** Free asks: three an hour per visitor and 30 a day in all, counted in D1 by a hash of address and day; the address itself is not stored, though a hash of an IPv4 address can be guessed by trying them all. Past that a call has to be paid for.

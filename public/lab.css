@@ -1,0 +1,103 @@
+.lab { overflow-wrap: anywhere; }
+.lab .rp-head { align-items: end; }
+.lab .rp-layout { grid-template-columns: minmax(0,1fr) 338px; gap: 52px; }
+.lab #controls { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 21px; align-content: start; }
+.lab #controls h2, .lab .wide { grid-column: 1 / -1; }
+.lab .rp-layout section > .rp-row:first-child h2 { flex: 1 1 220px; }
+.lab #controls h2, .lab #journal-name, .lab #title { font-size: clamp(36px,4vw,48px); }
+.lab input { margin-top: 5px; width: 100%; display: block; padding: 10px; min-height: 44px; border: 1px solid var(--muted); color: var(--ink); background: var(--paper); font: 16px var(--mono); border-radius: 0; }
+.lab button:disabled { opacity: .55; cursor: progress; }
+.lab button.btn.ghost:hover { color: var(--paper); }
+.lab .page-title:focus-visible { outline: 2px solid var(--red); outline-offset: 6px; }
+.lab .cta { align-items: center; gap: 12px 17px; margin-top: 17px; }
+.lab #controls .cta { margin-top: 6px; }
+.lab .light, .lab .rp-layout section p { font-size: 19px; line-height: 1.38; color: var(--soft); }
+.lab h2 + p, .lab h3 + p, .lab .light + p, .lab #since { margin-top: 14px; }
+.lab .prose, .lab .rp-layout section .prose { font-size: 26px; line-height: 1.28; color: var(--ink); }
+.lab .ruled { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 20px; }
+.lab h3 { font-size: 28px; font-weight: 400; line-height: 1.1; }
+.lab #preview h3, .lab #digest { margin: 11px 0; }
+.lab aside .btn { width: 100%; margin-top: 22px; }
+.lab dl { margin: 24px 0; }
+.lab dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.lab dt { color: var(--muted); }
+.lab .metrics { display: flex; flex-wrap: wrap; gap: 20px 38px; margin: 26px 0 12px; }
+.lab .metrics strong { display: block; font-weight: 400; font-size: clamp(40px,4.4vw,64px); line-height: 1.1; letter-spacing: -.025em; }
+.lab .metrics > :first-child strong, .lab #remove, .lab #replacement { color: var(--red); }
+.lab article { display: grid; grid-template-columns: 165px minmax(0,1fr); gap: 14px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.lab article a { display: inline-flex; align-items: center; min-height: 44px; }
+.lab .rp-layout article p { margin: 5px 0 0; }
+.lab dialog { max-width: min(420px,100% - 30px); margin: auto; padding: 25px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); }
+.lab dialog::backdrop { background: rgb(20 15 10 / .52); }
+.lab #notice:not(:empty) { color: var(--red); }
+.lab :is(input,button,select,a,summary) { scroll-margin: 84px; }
+.lab :is(input,button,select,a,summary):focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+@media(max-width:970px) {
+  .lab .rp-layout { grid-template-columns: minmax(0,1fr) 278px; gap: 28px; }
+  .lab #controls { grid-template-columns: 1fr; gap: 16px; }
+  .lab article { grid-template-columns: 1fr; gap: 4px; }
+  .lab article > div:first-child { display: flex; align-items: center; gap: 15px; }
+}
+@media(max-width:760px) {
+  .lab .prose, .lab .rp-layout section .prose { font-size: 23px; }
+  .lab #controls .btn { width: 100%; }
+  .lab #editor aside { display: contents; }
+  .lab #editor aside h2 { display: none; }
+  .lab #editor .rp-layout { gap: 16px; }
+  .lab #editor #preview { margin-top: 8px; }
+  .lab #editor #sentence { margin: 4px 0; }
+  .lab #editor .ruled { margin-top: 0; }
+  .lab .metrics { gap: 10px 21px; }
+  .lab .metrics strong { font-size: 36px; }
+  .lab .rp-layout section .cta { gap: 9px; }
+  .lab .btn { padding-inline: 13px; }
+}
+
+#build { font-size: 13px; }
+#strategy .rp-row { gap: 6px 18px; }
+#strategy #suggestions { margin: 18px 0; }
+#suggestions button { display: block; background: transparent; border: 0; border-top: 1px solid var(--line); color: var(--red); font: 22px/1.25 var(--serif); text-align: left; padding: 10px 0; width: 100%; }
+#suggestions button:hover { text-decoration: underline; text-underline-offset: 4px; }
+#compose { margin: 20px 0 16px; }
+#question { display: block; width: 100%; resize: vertical; border: 1px solid var(--muted); margin-top: 8px; padding: 12px 14px; color: var(--ink); background: var(--paper); font: 22px/1.35 var(--serif); border-radius: 0; }
+#question::placeholder { color: var(--muted); }
+#question:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+#conversation { max-height: 38vh; overflow-y: auto; scroll-margin-top: 86px; }
+#conversation:empty { display: none; }
+#conversation > div { padding-top: 15px; }
+#conversation p { white-space: pre-wrap; font-size: 22px; color: var(--ink); margin: 3px 0; }
+#conversation a { display: inline-flex; align-items: center; min-height: 44px; font: 12px var(--mono); color: var(--red); }
+#proposal { scroll-margin-top: 86px; }
+#proposed { margin: 12px 0 24px; }
+#proposed div { align-items: baseline; gap: 3px 12px; padding: 9px 0; }
+#proposed dd { margin-left: auto; text-align: right; }
+#proposed del { color: var(--muted); }
+#proposed .change, .lab #chat-status { color: var(--red); }
+#projection h3 { margin-top: 10px; }
+#use-proposal .ghost { margin-top: 10px; }
+#use-proposal p { margin-top: 14px; }
+#strategy #privacy { color: var(--soft); max-width: 70ch; }
+#revise { display: block; }
+#pay-chat { max-width: min(470px,100% - 24px); max-height: 92dvh; overscroll-behavior: contain; }
+#pay-chat h2 { margin-top: 8px; }
+#pay-chat dl { margin: 12px 0; }
+#pay-chat dl div { padding: 7px 0; }
+#pay-chat label:not([hidden]) { display: block; margin-top: 14px; }
+#pay-chat select { display: block; width: 100%; font-size: 16px; margin-top: 4px; }
+#pay-to { font: 13px/1.5 var(--mono); }
+#pay-note:not(:empty) { margin-top: 10px; color: var(--red); }
+#pay-chat .cta { gap: 4px 16px; }
+#conversation a + a { margin-left: 14px; }
+#conversation a:focus-visible, #pay-to:focus-visible { outline: 2px solid var(--red); }
+@media(max-width:480px) {
+  #pay-chat { padding: 18px; }
+  #pay-chat .light { font-size: 18px; }
+  #pay-chat .btn { padding-inline: 10px; }
+}
+@media(max-width:760px) {
+  .lab:has(#strategy:not([hidden])) h1 { font-size: clamp(44px,10vw,66px); }
+  #strategy #suggestions { margin: 10px 0; }
+  #suggestions button, #conversation p { font-size: 20px; }
+  #strategy .cta { gap: 4px 14px; }
+  #strategy .cta .btn { padding-inline: 12px; }
+}

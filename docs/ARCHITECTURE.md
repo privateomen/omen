@@ -36,7 +36,12 @@ The private chat never passes through the Worker.
 | `src/mcp.ts`, `src/a2a.ts` | The same tools for agents, over two protocols |
 | `src/share.ts`, `src/changelog.ts` | Call pages, changelog and RSS |
 | `src/season.ts`, `src/xmas.ts` | Christmas 2026: when it runs, its price, and the pages it dresses. It ends on its own |
-| `web/chat.ts` | The private chat: encryption, wallet, payments |
+| `public/replay-engine.js` | Replay: someone's own rules on past public calls, worked out in the browser |
+| `src/lab.ts` | Lab: the same rules on new public calls, on paper, with a journal |
+| `src/replay-quotes.ts` | Stoa quotes for $100 and $500, sampled when a call becomes public |
+| `web/chat.ts` | The private chat |
+| `web/builder.ts`, `web/strategy.ts` | The Strategy Builder in Lab: asks Omen for a change to the rules, and checks the answer before it reaches the draft |
+| `web/studio.ts`, `web/payment.ts`, `web/checkout.ts` | What the chat and the Builder share: the encrypted request to OffRouter and the payment signature. The Builder's payment window |
 
 ## Cron
 
@@ -44,7 +49,7 @@ The private chat never passes through the Worker.
 |---|---|
 | `30 */4 * * *` | Scan the whole watchlist |
 | `45 */4 * * *` | Scan again, only the tokens the last scan saved no call on |
-| `*/5 * * * *` | Send alerts for calls that opened or closed |
+| `*/5 * * * *` | Send alerts for calls that opened or closed, move Lab's paper runs along, and sample quotes for new public calls |
 | `*/15 * * * *` | Close calls that hit a target, an invalidation or their horizon, then bring the paper positions in line |
 
 ## A paid ask

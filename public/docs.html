@@ -331,6 +331,21 @@ Issued: &lt;unix seconds&gt;</pre>
       <p class="ep"><b>GET</b> /api/markets</p>
       <p>The watchlist live from DexScreener: price, 1h and 24h change, liquidity, volume, the pair, and Omen's last call on each.</p>
 
+      <h3>AI Strategy Builder</h3>
+      <p>Open <a href="https://omenagent.com/lab#builder">AI Strategy Builder</a> or select <b>Refine with AI</b> in Replay or your Lab journal. Try “Only BUY stock tokens with conviction 4 or higher.” Then ask “Allow repeats and set the cost to 0.2%.” Check the changes against the six available filters. Replay calculates the historical result from public calls in your browser. Custom exits and price triggers are unavailable.</p>
+      <p>Builder uses Omen’s free chat allowance on OffRouter. The browser checks that the chat key matches the report data in the supplied quote. It relies on OffRouter over HTTPS for the quote and does not independently verify its signature. Each message, the six rules and up to three recent exchanges travel encrypted to Omen’s enclave. OffRouter can observe timing and message size. The website keeps no transcript. Leaving Builder clears the conversation.</p>
+      <p>Choose <b>Use in Lab</b> to edit the draft or <b>Test in Replay</b> to inspect past decisions. Transfers between pages store the name and rules in this tab’s session storage. Check the rules before starting a run, since the model may misunderstand a request.</p>
+      <h4>Paying for another message</h4>
+      <p>After your free allowance, Builder offers one message for 0.03 USDG through x402. Choose <b>Connect &amp; check USDG</b>, confirm your paying account and balance, then select <b>Sign for 0.03 USDG</b>. Keep the tab open while OffRouter processes your request. A direct transfer to <a href="https://robinhoodchain.blockscout.com/address/0x39BC3261547ad2b4f44C673B324Fb4Be782D7697">Omen on Robinhood Chain</a> cannot unlock a chat reply. Each signature authorizes a single transfer for ten minutes. Choosing <b>Not now</b> keeps your message and draft. You can always finish in the form for free.</p>
+      <p>The wallet addresses and amount are public. Your browser sends the encrypted request and payment authorization directly to OffRouter. A reply can cost a message even when it asks for clarification or yields no supported edit. The payment link opens the transaction. If confirmation is missing, check your wallet before signing again. Builder never retries a signed request automatically.</p>
+      <h3>Omen Lab</h3>
+      <p><a href="https://omenagent.com/lab">Lab</a> starts one paper run per browser. Select <b>Use in Lab</b> in Replay to transfer a draft locally. Confirming the run saves the strategy name, rules and journal on Omen’s server, where Omen can read them. The site uses a browser cookie to keep your journal separate. Clearing cookies loses access. Delete your runs in Journal or they expire after a year without a visit.</p>
+      <p>Lab checks calls by public release time every five minutes. It skips calls already closed at release. BUY scores the move from Omen’s original call price to its recorded close, and SELL scores the reverse. The selected cost applies once at close. Stoa samples for $100 and $500 are context only. No orders, borrowing or wallet connection. Pausing keeps existing positions under review. A new version archives the previous one.</p>
+
+      <p class="ep"><b>GET</b> /api/replay</p>
+      <p><a href="https://omenagent.com/replay">Replay</a> reads every public v2 BUY and SELL on the current watchlist in order of <code>at</code> and <code>id</code>. The response includes the snapshot time in Unix seconds, <code>symbols</code>, <code>stocks</code> and <code>calls</code>. Open calls have no close price. A correction carries its date in <code>corrected</code>. Holder proofs do not unlock early calls here. The browser applies the rules locally.</p>
+<pre>curl https://omenagent.com/api/replay</pre>
+
       <p class="ep"><b>GET</b> /api/week?start=</p>
       <p>The calls that closed in one week, with how each ended and its return. <code>start</code> is the week's Monday in UTC, such as <code>2026-12-14</code>; leave it out for the week running now. The same as a page: <a href="https://omenagent.com/week">omenagent.com/week</a>.</p>
 <pre>curl https://omenagent.com/api/week?start=2026-12-14</pre>

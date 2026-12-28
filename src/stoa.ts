@@ -33,13 +33,13 @@ export type Quote = {
 
 const whole = (raw: unknown, decimals: number): number => (typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) / 10 ** decimals : NaN);
 
-/** Quote $100 of `token`: USDG into it for a BUY, out of it for a SELL. Null when there is no route or no usable answer. */
-export async function stoaQuote(side: 'BUY' | 'SELL', symbol: string, token: string, price: number | null): Promise<Quote | null> {
+/** BUY spends USDG. SELL uses the reference price to size the token amount. */
+export async function stoaQuote(side: 'BUY' | 'SELL', symbol: string, token: string, price: number | null, size: 100 | 500 = SIZE_USD): Promise<Quote | null> {
   if (price == null || !(price > 0)) return null;
   const buy = side === 'BUY';
   // Six significant digits: the amount shown, the amount quoted and the amount in the link are the same.
-  const pay = buy ? SIZE_USD : Number((SIZE_USD / price).toPrecision(6));
-  const raw = buy ? BigInt(SIZE_USD) * 10n ** 6n : BigInt(Math.round(pay * 1e9)) * 10n ** 9n;
+  const pay = buy ? size : Number((size / price).toPrecision(6));
+  const raw = buy ? BigInt(size) * 10n ** 6n : BigInt(Math.round(pay * 1e9)) * 10n ** 9n;
   const [sell, get] = buy ? [USDG, token] : [token, USDG];
   try {
     const res = await fetch(`${API}?${new URLSearchParams({ chain: 'robinhood', sellToken: sell, buyToken: get, amount: String(raw) })}`, {
@@ -51,6 +51,7 @@ export async function stoaQuote(side: 'BUY' | 'SELL', symbol: string, token: str
       if (res.status !== 422) console.error(`[stoa] ${symbol} ${res.status} ${String(q?.error ?? '').slice(0, 120)}`);
       return null;
     }
+    if (!Number.isSafeInteger(q.quotedAt)) return null;
     const out = whole(q.amountOut, buy ? 18 : 6);
     const at = buy ? pay / out : out / pay;
     if (!(out > 0) || Math.abs(at / price - 1) > MAX_OFF) {
@@ -66,7 +67,7 @@ export async function stoaQuote(side: 'BUY' | 'SELL', symbol: string, token: str
       venues,
       impact_pct: typeof q.priceImpactPct === 'number' ? q.priceImpactPct : null,
       fee_bps: typeof q.fee?.protocolBps === 'number' ? q.fee.protocolBps : null,
-      quoted_at: typeof q.quotedAt === 'number' ? q.quotedAt : Math.floor(Date.now() / 1000),
+      quoted_at: q.quotedAt,
       valid_sec: typeof q.validForSeconds === 'number' ? q.validForSeconds : QUOTE_SEC,
       url: `https://stoadex.com/trade?${new URLSearchParams({ chain: 'robinhood', sell, buy: get, amount: String(pay) })}`,
     };

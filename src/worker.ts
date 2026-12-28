@@ -7,6 +7,7 @@
 //   GET  /api/calls     Omen's calls, newest first, each against the price now (?symbol=, ?limit=)
 //   GET  /api/closed    stock tokens against their shares while the US market is shut (closed.ts)
 //   GET  /api/week      the calls that closed in one week (week.ts)
+//   GET  /api/replay    chronological public v2 calls for browser-side replay
 //   GET  /api/record    the scorecard: every call counted by action, token and conviction, best and worst
 //   GET  /api/usage     how much Omen is used, by channel (usage table): how many, never who
 //   GET  /api/health    whether scans are landing: the last scan, failed slots in a row, credits
@@ -53,6 +54,8 @@ import { buildBoard, closedDescription, closedMain, closedTitle, type BoardCall 
 import { MAX_SUBS, makeCode, sendAlerts, takeCode, type SubRow } from './alerts';
 import { publicKey, readSub, sender, type PushKey } from './push';
 import { QUOTE_SEC, quotable, stoaQuote } from './stoa';
+import { archiveQuotes } from './replay-quotes';
+import { labApi, labSchedule } from './lab';
 import { ENCLAUS_DAILY_CHECKS, enclausKeyCheck, contractCheckFor, latestContractChecks, refreshContracts } from './enclaus';
 import { OCTIO_DAILY_CALLS, octioKeyCheck, checkFor, checkLine, latestChecks, octioLines, saveChecks, verifyTokens, type TokenCheck } from './checks';
 import { AGENT, STARTING_WATCHLIST, STUDIO, TICKER, askTask, checkPrices, dataLines, headline, parseAnswer, runTask, scanTask, type Call, type TaskResult, type Watchlist } from './omen';
@@ -1355,7 +1358,8 @@ async function paidAsk(req: Request, env: Env, ctx: ExecutionContext, symbol: un
 /** The watchlist with each token's latest call against the price now. */
 // ---- Usage ----
 
-type Channel = 'ask' | 'ask_paid' | 'mcp' | 'a2a' | 'api' | 'page' | 'chat_open' | 'call_page' | 'chat';
+type Channel = 'ask' | 'ask_paid' | 'mcp' | 'a2a' | 'api' | 'page' | 'chat_open' | 'call_page' | 'chat'
+  | 'replay_open' | 'replay_edit' | 'replay_inspect' | 'replay_csv';
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** Count one use of a channel today (usage table): how many, never who. */
@@ -1560,6 +1564,23 @@ async function bakeoffView(env: Env, closed: Record<string, ModelClosed>) {
 /** Call numbers that have no row: each gap between one id and the next. */
 const missingCalls = (db: D1Database) =>
   db.prepare('SELECT prev + 1 AS from_id, id - 1 AS to_id FROM (SELECT id, LAG(id, 1, 0) OVER (ORDER BY id) AS prev FROM calls) WHERE id > prev + 1 ORDER BY id LIMIT 50').all<{ from_id: number; to_id: number }>();
+
+async function replayView(env: Env): Promise<Response> {
+  const { list } = await watchlist(env);
+  const symbols = Object.keys(list);
+  const at = now();
+  // Replay always uses the public book, even if a holder proof accompanies the request.
+  const { results } = await env.DB.prepare(
+    `SELECT id, at, source, symbol, action, conviction, price, closed_at, close_price, outcome
+       FROM calls WHERE symbol IN (${symbols.map(() => '?').join(',')})
+       AND action IN ('BUY','SELL') AND (target IS NOT NULL OR closed_at IS NOT NULL)
+       AND NOT (${HELD}) ORDER BY at, id`
+  ).bind(...symbols, at - EARLY_SEC).all<Pick<Row, 'id' | 'at' | 'source' | 'symbol' | 'action' | 'conviction' | 'price' | 'closed_at' | 'close_price' | 'outcome'>>();
+  return json({
+    at, symbols, stocks: symbols.filter(s => STOCK[s]),
+    calls: results.map(c => CORRECTIONS[c.id] ? { ...c, corrected: CORRECTIONS[c.id].on } : c),
+  });
+}
 
 async function recordView(req: Request, env: Env): Promise<Response> {
   const cutoff = await publicCutoff(req);
@@ -1878,7 +1899,7 @@ export default {
     // The pages people open: counted, by channel only.
     const htmlGet = req.method === 'GET' && (req.headers.get('accept') ?? '').includes('text/html');
     if (htmlGet && url.hostname === 'chat.omenagent.com' && (url.pathname === '/' || url.pathname === '/chat')) track(env, ctx, 'chat_open');
-    if (htmlGet && url.hostname === 'omenagent.com' && ['/', '/calls', '/markets', '/record', '/ask', '/alerts', '/private', '/token'].includes(url.pathname)) track(env, ctx, 'page');
+    if (htmlGet && url.hostname === 'omenagent.com' && ['/', '/calls', '/markets', '/record', '/replay', '/ask', '/alerts', '/private', '/token'].includes(url.pathname)) track(env, ctx, 'page');
     const shared = /^\/c\/(\d+)$/.exec(url.pathname);
     // The site itself only: the chat app and the docs keep their own look.
     const season = url.hostname === 'omenagent.com' ? wants(url, env.XMAS_PREVIEW, now()) : null;
@@ -1945,6 +1966,19 @@ export default {
         return req.headers.get('x-omen-holder') ? await make() : await cached(req, ctx, 30, make);
       }
       if (req.method === 'GET' && url.pathname === '/api/watchlist') return await watchlistView(env);
+      if (url.pathname === '/api/lab') {
+        return await labApi(req, env.DB, Object.keys((await watchlist(env)).list), now(), EARLY_SEC, pushKey(env));
+      }
+      if (req.method === 'GET' && url.pathname === '/api/replay') {
+        return cached(new Request(url.origin + url.pathname), ctx, 60, () => replayView(env));
+      }
+      if (req.method === 'POST' && url.pathname === '/api/replay/event') {
+        const event = url.searchParams.get('event');
+        if (req.headers.get('origin') !== url.origin || req.headers.get('sec-fetch-site') !== 'same-origin') return json({ error: 'origin' }, 403);
+        if (event !== 'open' && event !== 'edit' && event !== 'inspect' && event !== 'csv') return json({ error: 'event' }, 400);
+        track(env, ctx, `replay_${event}`);
+        return new Response(null, { status: 204 });
+      }
       if (req.method === 'GET' && url.pathname === '/api/record') {
         const make = () => recordView(req, env);
         return req.headers.get('x-omen-holder') ? await make() : await cached(req, ctx, 60, make);
@@ -1994,7 +2028,14 @@ export default {
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     useRpc(env.ROBINHOOD_RPC_URL);
     const phones = () => tellPhones(env).catch((e) => console.error('[alerts]', e));
-    if (event.cron === ALERT_CRON) return ctx.waitUntil(phones());
+    if (event.cron === ALERT_CRON) {
+      ctx.waitUntil(phones());
+      ctx.waitUntil(watchlist(env).then(({ list }) => labSchedule(env.DB, Object.keys(list), now(), EARLY_SEC, pushKey(env)))
+        .catch(() => console.error('[lab] scheduled check failed')));
+      ctx.waitUntil(watchlist(env).then(({ list }) => archiveQuotes(env.DB, list, now(), EARLY_SEC))
+        .catch(e => console.error('[replay quotes]', e)));
+      return;
+    }
     if (event.cron === GRADE_CRON) {
       ctx.waitUntil(syncModel(env).catch((e) => console.error('[model]', e)));
       ctx.waitUntil(syncLimit(env).catch((e) => console.error('[limit]', e)));

@@ -4,5 +4,6 @@ node_modules/
 .DS_Store
 # Built by npm run build
 public/chat.js
+public/builder.js
 web/vendor/
 tools/out/
